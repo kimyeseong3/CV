@@ -1,0 +1,8 @@
+# 런타임 의존성
+torch>=1.13
+numpy>=1.23
+
+# 개발/테스트 도구 (선택)
+pytest>=7.0
+jupyter>=1.0
+notebook>=7.0
