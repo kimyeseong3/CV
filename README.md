@@ -1,2 +1,156 @@
 # cv — CLIP / ResNet / Transformer 직접 구현
 
+논문을 읽고 PyTorch 로 직접 구현하면서 정리한 저장소입니다.
+노트북은 얇은 실행 예제(thin demo)로만 쓰고, 실제 모델 코드는 `src/clip_pytorch/` 패키지에 모여 있습니다.
+
+- CLIP 논문: <https://arxiv.org/abs/2103.00020>
+- ResNet 논문: <https://arxiv.org/abs/1512.03385>
+- Transformer 논문: <https://arxiv.org/abs/1706.03762>
+
+## 저장소 구조
+
+```
+.
+├── README.md                  # 이 문서 (전체 사용법)
+├── CHANGELOG.md               # 변경 이력
+├── ResNet.ipynb               # 얇은 데모: ResNet18/50 실행 예제
+├── CLIP.ipynb                 # 얇은 데모: 작은 CLIP forward 예제
+├── ResNet_README.md           # ResNet 구현 해설
+├── Transformer_README.md      # Transformer 구현 해설
+├── pyproject.toml             # 패키지/빌드 설정 (src layout)
+├── requirements.txt           # 의존성 목록
+├── notebooks/
+│   ├── README.md              # 노트북/데모 실행 안내
+│   └── run_smoke_demo.py      # Jupyter 없이 실행하는 smoke demo
+├── src/
+│   └── clip_pytorch/
+│       ├── __init__.py        # 공개 API re-export
+│       ├── resnet.py          # BasicBlock, Bottleneck, ResNet, ResNet18~152
+│       ├── transformer.py     # LayerNorm, QuickGELU, ResidualAttentionBlock, Transformer
+│       ├── modified_resnet.py # AttentionPool2d, ModifiedResNet (CLIP vision encoder)
+│       ├── vision_transformer.py # VisionTransformer (CLIP vision encoder)
+│       └── clip.py            # CLIP 전체 모델
+└── tests/
+    └── test_packaging.py      # 구조/노트북/import 검증 테스트
+```
+
+## 설치
+
+```bash
+# 1) 의존성만 설치
+python -m pip install -r requirements.txt
+
+# 2) 패키지로 설치 (권장)
+python -m pip install -e .
+
+# 3) 개발 도구까지 함께
+python -m pip install -e ".[dev]"
+```
+
+요구 사항: Python 3.9+, `torch>=1.13`, `numpy>=1.23`.
+
+## 사용법
+
+### ResNet
+
+```python
+import torch
+from clip_pytorch import ResNet18, ResNet50
+from clip_pytorch.resnet import BasicBlock, Bottleneck, ResNet
+
+x = torch.randn(2, 3, 224, 224)
+
+model = ResNet50(num_classes=10)
+print(model(x).shape)              # torch.Size([2, 10])
+
+# 커스텀 구조 (4개 stage 크기 지정)
+small = ResNet(BasicBlock, [1, 1, 1, 1], num_classes=5)
+```
+
+제공되는 팩토리: `ResNet18`, `ResNet34`, `ResNet50`, `ResNet101`, `ResNet152`
+(소문자 별칭 `resnet18` ~ `resnet152` 도 제공). 자세한 구조 설명은 [`ResNet_README.md`](ResNet_README.md).
+
+### CLIP
+
+```python
+import torch
+from clip_pytorch import CLIP
+
+model = CLIP(
+    embed_dim=512,
+    image_resolution=224,
+    vision_layers=(3, 4, 6, 3),   # tuple/list -> ModifiedResNet (ResNet-50 계열)
+    vision_width=64,
+    vision_patch_size=None,
+    context_length=77,
+    vocab_size=49408,
+    transformer_width=512,
+    transformer_heads=8,
+    transformer_layers=12,
+)
+
+images = torch.randn(2, 3, 224, 224)
+texts = torch.randint(0, 49408, (2, 77))
+
+logits_per_image, logits_per_text = model(images, texts)  # (2, 2), (2, 2)
+
+# 개별 인코딩
+image_features = model.encode_image(images)   # (2, 512)
+text_features = model.encode_text(texts)      # (2, 512)
+```
+
+`vision_layers` 에 정수(`int`)를 넘기면 Vision Transformer 가 선택됩니다.
+
+```python
+vit_clip = CLIP(
+    embed_dim=512,
+    image_resolution=224,
+    vision_layers=12,        # int -> VisionTransformer
+    vision_width=768,
+    vision_patch_size=32,
+    context_length=77,
+    vocab_size=49408,
+    transformer_width=512,
+    transformer_heads=8,
+    transformer_layers=12,
+)
+```
+
+### Transformer
+
+```python
+import torch
+from clip_pytorch import Transformer
+
+transformer = Transformer(width=512, layers=12, heads=8)
+x = torch.randn(77, 2, 512)     # (sequence, batch, feature)
+print(transformer(x).shape)     # torch.Size([77, 2, 512])
+```
+
+causal mask 는 `CLIP.build_attention_mask()` 로 만들 수 있습니다.
+개념 정리는 [`Transformer_README.md`](Transformer_README.md) 를 참고하세요.
+
+## 노트북 / 데모 실행
+
+```bash
+# Jupyter 로 얇은 데모 노트북 열기
+jupyter lab ResNet.ipynb CLIP.ipynb
+
+# 노트북 없이 같은 데모 실행
+python notebooks/run_smoke_demo.py
+python notebooks/run_smoke_demo.py --model clip --vision vit
+```
+
+## 테스트
+
+```bash
+# 표준 라이브러리만으로 실행 가능
+python -m unittest discover -s tests -v
+
+# pytest 가 있으면
+pytest
+```
+
+## 변경 이력
+
+[`CHANGELOG.md`](CHANGELOG.md) 를 참고하세요.
