@@ -1,0 +1,91 @@
+"""공통 인자 검증 헬퍼 (torch 의존성 없음).
+
+모델 생성자와 ``forward`` 에서 반복되는 경계값 검증을 한곳에 모았습니다.
+torch 없이도 import 할 수 있도록 순수 파이썬으로만 작성합니다.
+"""
+
+from __future__ import annotations
+
+from numbers import Integral
+from typing import Any, Iterable, Sequence, Tuple
+
+__all__ = [
+    "ensure_positive_int",
+    "ensure_positive_even",
+    "ensure_divisible",
+    "ensure_stage_sizes",
+    "ensure_ndim",
+]
+
+
+def ensure_positive_int(name: str, value: Any, *, minimum: int = 1) -> int:
+    """``value`` 가 ``minimum`` 이상의 정수인지 확인하고 ``int`` 로 반환한다.
+
+    Raises
+    ------
+    TypeError
+        정수가 아닌 값(``bool`` 포함)이 들어온 경우.
+    ValueError
+        ``minimum`` 보다 작은 경우.
+    """
+    if isinstance(value, bool) or not isinstance(value, Integral):
+        raise TypeError(f"{name} 는 정수여야 합니다. (got {type(value).__name__}: {value!r})")
+    result = int(value)
+    if result < minimum:
+        raise ValueError(f"{name} 는 {minimum} 이상이어야 합니다. (got {result})")
+    return result
+
+
+def ensure_positive_even(name: str, value: Any, *, minimum: int = 2) -> int:
+    """``value`` 가 ``minimum`` 이상의 짝수인지 확인하고 ``int`` 로 반환한다."""
+    result = ensure_positive_int(name, value, minimum=minimum)
+    if result % 2 != 0:
+        raise ValueError(f"{name} 는 짝수여야 합니다. (got {result})")
+    return result
+
+
+def ensure_divisible(name: str, value: int, divisor_name: str, divisor: int) -> None:
+    """``value`` 가 ``divisor`` 로 나누어 떨어지는지 확인한다."""
+    if divisor == 0:
+        raise ValueError(f"{divisor_name} 는 0 일 수 없습니다.")
+    if value % divisor != 0:
+        raise ValueError(
+            f"{name}({value}) 은 {divisor_name}({divisor}) 로 나누어 떨어져야 합니다."
+        )
+
+
+def ensure_stage_sizes(
+    layers: Iterable[Any],
+    *,
+    stages: int = 4,
+    name: str = "layers",
+) -> Tuple[int, ...]:
+    """ResNet 4-stage 구성 ``layers`` 를 검증하고 ``tuple[int, ...]`` 로 반환한다.
+
+    Raises
+    ------
+    TypeError
+        ``layers`` 가 정수 시퀀스가 아닌 경우.
+    ValueError
+        stage 개수가 ``stages`` 와 다르거나, 각 값이 1 미만인 경우.
+    """
+    try:
+        sizes = tuple(int(size) for size in layers)
+    except (TypeError, ValueError) as exc:
+        raise TypeError(f"{name} 는 정수 시퀀스여야 합니다. (got {layers!r})") from exc
+
+    if len(sizes) != stages:
+        raise ValueError(
+            f"{name} 는 {stages}개 stage 크기를 가져야 합니다. (got {list(sizes)!r})"
+        )
+    if any(size < 1 for size in sizes):
+        raise ValueError(f"{name} 의 각 값은 1 이상이어야 합니다. (got {list(sizes)!r})")
+    return sizes
+
+
+def ensure_ndim(name: str, shape: Sequence[int], ndim: int) -> None:
+    """텐서 ``shape`` 의 차원 수가 ``ndim`` 인지 확인한다."""
+    if len(shape) != ndim:
+        raise ValueError(
+            f"{name} 는 {ndim}차원이어야 합니다. (got shape={tuple(int(d) for d in shape)})"
+        )
