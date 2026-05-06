@@ -47,7 +47,7 @@ from .resnet import (
 )
 from .transformer import LayerNorm, QuickGELU, ResidualAttentionBlock, Transformer
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     # ResNet
@@ -75,5 +75,14 @@ __all__ = [
     "ModifiedResNet",
     "VisionTransformer",
     "CLIP",
+    # Common
+    "build_causal_mask",
+    "cosine_similarity_matrix",
+    "normalize_l2",
+    "ensure_divisible",
+    "ensure_ndim",
+    "ensure_positive_even",
+    "ensure_positive_int",
+    "ensure_stage_sizes",
     "__version__",
 ]
