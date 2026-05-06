@@ -1,7 +1,13 @@
 """CLIP / ResNet / Transformer 를 PyTorch 로 직접 구현한 패키지.
 
-노트북(``CLIP.ipynb``, ``ResNet.ipynb``)은 얇은 데모로만 사용하고,
-실제 모델 코드는 모두 이 패키지 안에 있습니다.
+모델 코드는 용도별 하위 패키지로 나뉘어 있습니다.
+
+- :mod:`clip_pytorch.resnet`      : ResNet 계열 (``BasicBlock``, ``Bottleneck``, ``ResNet``, ``ResNet18``~``ResNet152``)
+- :mod:`clip_pytorch.transformer` : CLIP text encoder 용 Transformer 계열
+- :mod:`clip_pytorch.clip`        : CLIP 전체 모델과 vision encoder (``ModifiedResNet``, ``VisionTransformer``)
+- :mod:`clip_pytorch.common`      : 공통 검증 / causal mask / 유사도 유틸리티
+
+노트북(``CLIP.ipynb``, ``ResNet.ipynb``)은 얇은 데모로만 사용합니다.
 
 Example
 -------
@@ -12,8 +18,17 @@ Example
 
 from __future__ import annotations
 
-from .clip import CLIP
-from .modified_resnet import AttentionPool2d, ModifiedResNet
+from .clip import CLIP, AttentionPool2d, ModifiedResNet, VisionTransformer
+from .common import (
+    build_causal_mask,
+    cosine_similarity_matrix,
+    ensure_divisible,
+    ensure_ndim,
+    ensure_positive_even,
+    ensure_positive_int,
+    ensure_stage_sizes,
+    normalize_l2,
+)
 from .resnet import (
     BasicBlock,
     Block,
@@ -31,7 +46,6 @@ from .resnet import (
     resnet152,
 )
 from .transformer import LayerNorm, QuickGELU, ResidualAttentionBlock, Transformer
-from .vision_transformer import VisionTransformer
 
 __version__ = "0.1.0"
 
