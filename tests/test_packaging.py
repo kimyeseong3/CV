@@ -1,6 +1,7 @@
 """저장소 구조/노트북 정합성 테스트 (torch 없이도 실행 가능).
 
-- ``src/clip_pytorch`` 패키지 구조와 문법이 올바른지 확인
+- ``src/clip_pytorch`` 하위 패키지 구조(resnet/transformer/clip/common)와 문법 확인
+- 공개 API(``__all__``)·버전 일관성 확인
 - 루트 노트북이 유효한 ipynb 이고 "얇은 데모" 상태인지 확인
 - 빌드 설정(pyproject.toml)이 src-layout 을 가리키는지 확인
 
