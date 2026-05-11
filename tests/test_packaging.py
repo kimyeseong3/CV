@@ -25,6 +25,91 @@ PACKAGE_DIR = SRC / "clip_pytorch"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+LAYOUT: Dict[str, List[str]] = {
+    "": ["__init__.py"],
+    "common": ["__init__.py", "validation.py", "masking.py", "similarity.py"],
+    "resnet": ["__init__.py", "blocks.py", "model.py", "factory.py"],
+    "transformer": ["__init__.py", "layers.py", "block.py", "model.py"],
+    "clip": [
+        "__init__.py",
+        "attention_pool.py",
+        "modified_resnet.py",
+        "vision_transformer.py",
+        "model.py",
+    ],
+}
+
+LEGACY_FLAT_MODULES = (
+    "clip.py",
+    "modified_resnet.py",
+    "resnet.py",
+    "transformer.py",
+    "vision_transformer.py",
+)
+
+SUBPACKAGE_EXPORTS: Dict[str, set] = {
+    "resnet": {
+        "BasicBlock",
+        "Block",
+        "Bottleneck",
+        "ResNet",
+        "ResNet18",
+        "ResNet34",
+        "ResNet50",
+        "ResNet101",
+        "ResNet152",
+        "resnet18",
+        "resnet34",
+        "resnet50",
+        "resnet101",
+        "resnet152",
+    },
+    "transformer": {"LayerNorm", "QuickGELU", "ResidualAttentionBlock", "Transformer"},
+    "clip": {"AttentionPool2d", "CLIP", "ModifiedResNet", "VisionTransformer"},
+    "common": {
+        "build_causal_mask",
+        "cosine_similarity_matrix",
+        "normalize_l2",
+        "ensure_divisible",
+        "ensure_ndim",
+        "ensure_positive_even",
+        "ensure_positive_int",
+        "ensure_stage_sizes",
+    },
+}
+
+ROOT_EXPORTS = {
+    symbol for symbols in SUBPACKAGE_EXPORTS.values() for symbol in symbols
+} | {"__version__"}
+
+
+def _module_all(path: Path) -> List[str]:
+    """모듈 AST 에서 ``__all__`` 문자열 목록을 추출한다."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == "__all__":
+                    return [
+                        elt.value
+                        for elt in node.value.elts  # type: ignore[union-attr]
+                        if isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+                    ]
+    raise AssertionError(f"__all__ 이 정의되어 있지 않습니다: {path}")
+
+
+def _module_version(path: Path) -> str:
+    """모듈 AST 에서 ``__version__`` 문자열을 추출한다."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == "__version__":
+                    value = node.value
+                    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                        return value.value
+    raise AssertionError(f"__version__ 이 정의되어 있지 않습니다: {path}")
+
 
 def _notebook_source(path: Path) -> str:
     notebook = json.loads(path.read_text(encoding="utf-8"))
@@ -37,15 +122,16 @@ def _notebook_source(path: Path) -> str:
 
 class PackageLayoutTests(unittest.TestCase):
     def test_expected_modules_exist(self) -> None:
-        expected = [
-            "__init__.py",
-            "clip.py",
-            "modified_resnet.py",
-            "resnet.py",
-            "transformer.py",
-            "vision_transformer.py",
-        ]
-        for name in expected:
+        for subpackage, files in LAYOUT.items():
+            base = PACKAGE_DIR / subpackage if subpackage else PACKAGE_DIR
+            for name in files:
+                rel = f"{subpackage}/{name}" if subpackage else name
+                with self.subTest(module=rel):
+                    self.assertTrue((base / name).is_file(), f"missing module: {rel}")
+
+    def test_legacy_flat_modules_removed(self) -> None:
+        """기존 최상위 단일 모듈은 하위 패키지로 옮겨졌다."""
+        for name in LEGACY_FLAT_MODULES:
             with self.subTest(module=name):
                 self.assertTrue((PACKAGE_DIR / name).is_file(), f"missing module: {name}")
 
