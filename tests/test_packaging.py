@@ -210,6 +210,17 @@ class NotebookDemoTests(unittest.TestCase):
                 self.assertIn(f"from {module}", source)
                 self.assertIn("sys.path", source)
 
+    def test_notebooks_reference_new_module_paths(self) -> None:
+        """노트북 설명/import 는 하위 패키지 구조를 따라야 한다."""
+        for name in self.NOTEBOOKS:
+            with self.subTest(notebook=name):
+                source = _notebook_source(ROOT / name)
+                self.assertNotIn("clip_pytorch/resnet.py", source)
+                self.assertNotIn("clip_pytorch/transformer.py", source)
+                self.assertNotIn("clip_pytorch/clip.py", source)
+                self.assertNotIn("clip_pytorch/modified_resnet.py", source)
+                self.assertNotIn("clip_pytorch/vision_transformer.py", source)
+
     def test_code_cells_are_syntactically_valid_python(self) -> None:
         for name in self.NOTEBOOKS:
             notebook = json.loads((ROOT / name).read_text(encoding="utf-8"))
@@ -230,7 +241,23 @@ class ImportTests(unittest.TestCase):
 
         import clip_pytorch
 
-        for symbol in ("CLIP", "ResNet", "ResNet50", "Transformer", "VisionTransformer"):
+        symbols = (
+            "CLIP",
+            "AttentionPool2d",
+            "ModifiedResNet",
+            "VisionTransformer",
+            "ResNet",
+            "ResNet50",
+            "BasicBlock",
+            "Block",
+            "Bottleneck",
+            "Transformer",
+            "LayerNorm",
+            "QuickGELU",
+            "ResidualAttentionBlock",
+            "build_causal_mask",
+        )
+        for symbol in symbols:
             with self.subTest(symbol=symbol):
                 self.assertTrue(hasattr(clip_pytorch, symbol), f"missing export: {symbol}")
 
