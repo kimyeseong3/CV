@@ -133,10 +133,12 @@ class PackageLayoutTests(unittest.TestCase):
         """기존 최상위 단일 모듈은 하위 패키지로 옮겨졌다."""
         for name in LEGACY_FLAT_MODULES:
             with self.subTest(module=name):
-                self.assertTrue((PACKAGE_DIR / name).is_file(), f"missing module: {name}")
+                self.assertFalse(
+                    (PACKAGE_DIR / name).exists(), f"legacy flat module still exists: {name}"
+                )
 
     def test_all_modules_are_parsable(self) -> None:
-        modules = sorted(PACKAGE_DIR.glob("*.py"))
+        modules = sorted(PACKAGE_DIR.rglob("*.py"))
         self.assertTrue(modules)
         for path in modules:
             with self.subTest(module=path.name):
