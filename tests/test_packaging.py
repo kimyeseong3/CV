@@ -141,8 +141,28 @@ class PackageLayoutTests(unittest.TestCase):
         modules = sorted(PACKAGE_DIR.rglob("*.py"))
         self.assertTrue(modules)
         for path in modules:
-            with self.subTest(module=path.name):
+            with self.subTest(module=str(path.relative_to(PACKAGE_DIR))):
                 ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+    def test_subpackage_exports(self) -> None:
+        for subpackage, expected in SUBPACKAGE_EXPORTS.items():
+            with self.subTest(subpackage=subpackage):
+                exported = set(_module_all(PACKAGE_DIR / subpackage / "__init__.py"))
+                missing = expected - exported
+                self.assertFalse(missing, f"{subpackage} missing exports: {sorted(missing)}")
+
+    def test_root_exports_cover_all_subpackages(self) -> None:
+        exported = set(_module_all(PACKAGE_DIR / "__init__.py"))
+        missing = ROOT_EXPORTS - exported
+        self.assertFalse(missing, f"root missing exports: {sorted(missing)}")
+
+    def test_version_is_consistent(self) -> None:
+        version = _module_version(PACKAGE_DIR / "__init__.py")
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        match = re.search(r'^version\s*=\s*"([^"]+)"', pyproject, flags=re.MULTILINE)
+        self.assertIsNotNone(match, "pyproject.toml 에 version 이 없습니다.")
+        assert match is not None
+        self.assertEqual(version, match.group(1))
 
     def test_scripts_are_parsable(self) -> None:
         scripts = sorted((ROOT / "notebooks").glob("*.py"))
