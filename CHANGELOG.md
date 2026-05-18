@@ -5,6 +5,40 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) 를 따르며,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/) 을 기준으로 합니다.
 
+## [0.2.0] - 2026-06-04
+
+### Added
+
+- `src/clip_pytorch/common/` 공통 유틸리티 패키지 신설
+  - `validation.py`: `ensure_positive_int`, `ensure_positive_even`, `ensure_divisible`, `ensure_stage_sizes`, `ensure_ndim` (torch 없이 동작하는 순수 파이썬 검증 헬퍼)
+  - `masking.py`: `build_causal_mask` (CLIP causal attention mask 생성 로직을 공통 함수로 분리)
+  - `similarity.py`: `normalize_l2` (0 벡터에서도 NaN 이 생기지 않도록 eps 클램프), `cosine_similarity_matrix`
+- `src/clip_pytorch/resnet/` 하위 패키지로 분리: `blocks.py`(`BasicBlock`, `Bottleneck`, `build_downsample`), `model.py`(`ResNet`), `factory.py`(`ResNet18`~`ResNet152` 및 소문자 별칭)
+- `src/clip_pytorch/transformer/` 하위 패키지로 분리: `layers.py`(`LayerNorm`, `QuickGELU`), `block.py`(`ResidualAttentionBlock`), `model.py`(`Transformer`)
+- `src/clip_pytorch/clip/` 하위 패키지로 분리: `attention_pool.py`(`AttentionPool2d`), `modified_resnet.py`(`ModifiedResNet`), `vision_transformer.py`(`VisionTransformer`), `model.py`(`CLIP`)
+- 생성자/`forward` 경계값 검증 강화
+  - stage 크기(4개, 1 이상), 채널 수, 해상도, patch 크기 나눗셈, head 수 나눗셈, `vision_width` 하한(ResNet 2 이상 / ViT 64 이상)
+  - `CLIP.encode_text`: 토큰 길이(`context_length`) 일치, 토큰 ID 범위 `[0, vocab_size)` 검증
+  - `CLIP.forward`: 이미지/텍스트 차원 및 batch 크기 일치 검증
+  - 각 모듈 `forward`: 입력 차원(NCHW / LND) 및 해상도 검증
+- 테스트 추가
+  - `tests/test_common.py`: 검증 헬퍼 단위 테스트 (torch 없이 실행 가능)
+  - `tests/test_models_torch.py`: ResNet / Transformer / CLIP / vision encoder forward shape, causal mask 동작, 경계값 예외 테스트 (torch 미설치 시 자동 skip)
+  - `tests/test_packaging.py`: 하위 패키지 구조 검증, 레거시 단일 모듈 제거 확인, 하위 패키지/루트 `__all__` 공개 API 검증, `pyproject.toml` 과 `__version__` 일관성 검증, 노트북의 새 모듈 경로 참조 검증
+
+### Changed
+
+- 루트 `clip_pytorch/__init__.py` 가 하위 패키지(`resnet`, `transformer`, `clip`)와 공통 유틸리티(`common`)의 공개 API 를 통합 re-export
+- `CLIP.forward` 의 L2 정규화/코사인 유사도 계산이 `clip_pytorch.common.similarity.cosine_similarity_matrix` 를 사용하도록 변경
+- `CLIP.build_attention_mask` 가 `clip_pytorch.common.build_causal_mask` 에 위임
+- `CLIP.ipynb`, `ResNet.ipynb` 의 import 와 모듈 경로 설명을 새 하위 패키지 구조(`clip_pytorch.clip`, `clip_pytorch.resnet`)로 갱신하고 패키지 버전 출력 추가
+- 버전 `0.1.0` -> `0.2.0` (`pyproject.toml`, `clip_pytorch.__version__`)
+- `README.md` 의 저장소 구조/패키지 구성/사용법을 하위 패키지 기준으로 갱신
+
+### Removed
+
+- 최상위 단일 모듈 `clip.py`, `modified_resnet.py`, `resnet.py`, `transformer.py`, `vision_transformer.py` (하위 패키지로 이동)
+
 ## [0.1.0] - 2026-05-02
 
 ### Added

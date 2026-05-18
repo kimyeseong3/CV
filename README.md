@@ -24,12 +24,24 @@
 │   └── run_smoke_demo.py      # Jupyter 없이 실행하는 smoke demo
 ├── src/
 │   └── clip_pytorch/
-│       ├── __init__.py        # 공개 API re-export
-│       ├── resnet.py          # BasicBlock, Bottleneck, ResNet, ResNet18~152
-│       ├── transformer.py     # LayerNorm, QuickGELU, ResidualAttentionBlock, Transformer
-│       ├── modified_resnet.py # AttentionPool2d, ModifiedResNet (CLIP vision encoder)
-│       ├── vision_transformer.py # VisionTransformer (CLIP vision encoder)
-│       └── clip.py            # CLIP 전체 모델
+│       ├── __init__.py                # 공개 API 통합 re-export + __version__
+│       ├── common/                    # 공통 유틸리티
+│       │   ├── validation.py          # ensure_positive_int, ensure_divisible, ...
+│       │   ├── masking.py             # build_causal_mask
+│       │   └── similarity.py          # normalize_l2, cosine_similarity_matrix
+│       ├── resnet/                    # ResNet 계열
+│       │   ├── blocks.py              # BasicBlock, Bottleneck
+│       │   ├── model.py               # ResNet
+│       │   └── factory.py             # ResNet18~ResNet152 (+ 소문자 별칭)
+│       ├── transformer/               # CLIP text encoder
+│       │   ├── layers.py              # LayerNorm, QuickGELU
+│       │   ├── block.py               # ResidualAttentionBlock
+│       │   └── model.py               # Transformer
+│       └── clip/                      # CLIP 전체 모델 + vision encoder
+│           ├── attention_pool.py      # AttentionPool2d
+│           ├── modified_resnet.py     # ModifiedResNet
+│           ├── vision_transformer.py  # VisionTransformer
+│           └── model.py               # CLIP
 └── tests/
     └── test_packaging.py      # 구조/노트북/import 검증 테스트
 ```
