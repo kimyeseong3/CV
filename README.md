@@ -43,7 +43,27 @@
 │           ├── vision_transformer.py  # VisionTransformer
 │           └── model.py               # CLIP
 └── tests/
-    └── test_packaging.py      # 구조/노트북/import 검증 테스트
+    ├── test_packaging.py              # 구조/노트북/버전 정합성 검증 (torch 불필요)
+    ├── test_common.py                 # 검증 헬퍼 단위 테스트 (torch 불필요)
+    └── test_models_torch.py           # forward/경계값 테스트 (torch 필요 시 실행)
+```
+
+## 패키지 구성
+
+모델 코드는 용도별 하위 패키지로 나뉘어 있고, 루트 `clip_pytorch` 에서 모든 공개 API 를 한 번에 import 할 수 있습니다.
+
+| 모듈 | 주요 심볼 |
+| --- | --- |
+| `clip_pytorch.resnet` | `BasicBlock`, `Bottleneck`, `ResNet`, `ResNet18`~`ResNet152`, `Block` |
+| `clip_pytorch.transformer` | `LayerNorm`, `QuickGELU`, `ResidualAttentionBlock`, `Transformer` |
+| `clip_pytorch.clip` | `CLIP`, `ModifiedResNet`, `AttentionPool2d`, `VisionTransformer` |
+| `clip_pytorch.common` | `build_causal_mask`, `normalize_l2`, `cosine_similarity_matrix`, 검증 헬퍼 |
+
+```python
+import clip_pytorch
+from clip_pytorch import CLIP, ResNet50          # 통합 export
+from clip_pytorch.resnet import BasicBlock       # 하위 패키지 직접 import 도 가능
+from clip_pytorch.common import build_causal_mask
 ```
 
 ## 설치
@@ -87,6 +107,7 @@ small = ResNet(BasicBlock, [1, 1, 1, 1], num_classes=5)
 ```python
 import torch
 from clip_pytorch import CLIP
+from clip_pytorch.clip import ModifiedResNet, VisionTransformer
 
 model = CLIP(
     embed_dim=512,
