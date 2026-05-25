@@ -149,11 +149,15 @@ vit_clip = CLIP(
 )
 ```
 
+입력 경계값(해상도, 토큰 길이, 토큰 ID 범위, batch 크기 일치 등)은 `forward` / `encode_*` 에서
+검증되며 잘못된 입력은 `ValueError` 로 안내 메시지를 포함해 예외를 던집니다.
+
 ### Transformer
 
 ```python
 import torch
 from clip_pytorch import Transformer
+from clip_pytorch.common import build_causal_mask
 
 transformer = Transformer(width=512, layers=12, heads=8)
 x = torch.randn(77, 2, 512)     # (sequence, batch, feature)
