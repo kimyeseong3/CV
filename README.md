@@ -162,9 +162,15 @@ from clip_pytorch.common import build_causal_mask
 transformer = Transformer(width=512, layers=12, heads=8)
 x = torch.randn(77, 2, 512)     # (sequence, batch, feature)
 print(transformer(x).shape)     # torch.Size([77, 2, 512])
+
+# causal mask 를 직접 만들어 causal Transformer 로 사용
+causal = Transformer(
+    width=512, layers=12, heads=8,
+    attn_mask=build_causal_mask(77),
+)
 ```
 
-causal mask 는 `CLIP.build_attention_mask()` 로 만들 수 있습니다.
+`CLIP.build_attention_mask()` 도 내부적으로 `clip_pytorch.common.build_causal_mask` 를 사용합니다.
 개념 정리는 [`Transformer_README.md`](Transformer_README.md) 를 참고하세요.
 
 ## 노트북 / 데모 실행
