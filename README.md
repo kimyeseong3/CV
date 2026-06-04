@@ -173,6 +173,23 @@ causal = Transformer(
 `CLIP.build_attention_mask()` 도 내부적으로 `clip_pytorch.common.build_causal_mask` 를 사용합니다.
 개념 정리는 [`Transformer_README.md`](Transformer_README.md) 를 참고하세요.
 
+### 공통 유틸리티 (`clip_pytorch.common`)
+
+```python
+import torch
+from clip_pytorch.common import (
+    build_causal_mask,
+    cosine_similarity_matrix,
+    normalize_l2,
+    ensure_positive_int,
+)
+
+mask = build_causal_mask(4)                          # (4, 4), 상삼각 -inf
+feats = normalize_l2(torch.tensor([[3.0, 4.0]]))     # 단위 벡터 (0 벡터도 NaN 없음)
+sim = cosine_similarity_matrix(feats, feats)         # (1, 1) 코사인 유사도
+width = ensure_positive_int("width", 64)             # 검증 실패 시 TypeError/ValueError
+```
+
 ## 노트북 / 데모 실행
 
 ```bash
@@ -187,7 +204,7 @@ python notebooks/run_smoke_demo.py --model clip --vision vit
 ## 테스트
 
 ```bash
-# 표준 라이브러리만으로 실행 가능
+# 표준 라이브러리만으로 실행 가능 (torch 미설치 환경에서는 모델 테스트 자동 skip)
 python -m unittest discover -s tests -v
 
 # pytest 가 있으면
