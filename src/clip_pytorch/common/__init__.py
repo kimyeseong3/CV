@@ -1,19 +1,39 @@
 """CLIP / ResNet / Transformer 가 공유하는 공통 유틸리티.
 
-- :mod:`~clip_pytorch.common.validation` : 경계값 검증 헬퍼 (torch 불필요)
-- :mod:`~clip_pytorch.common.masking`    : causal attention mask 생성
-- :mod:`~clip_pytorch.common.similarity` : L2 정규화 / 코사인 유사도 행렬
+- :mod:`~clip_pytorch.common.errors`        : 검증용 예외 타입과 메시지 컨텍스트 헬퍼 (torch 불필요)
+- :mod:`~clip_pytorch.common.validation`    : 경계값 검증 헬퍼 (torch 불필요)
+- :mod:`~clip_pytorch.common.checkpoint`    : checkpoint 경로 검증 / state_dict 저장·불러오기
+- :mod:`~clip_pytorch.common.tensor_checks` : 입력 텐서(dtype/차원/device) 검증과 device 선택
+- :mod:`~clip_pytorch.common.masking`       : causal attention mask 생성
+- :mod:`~clip_pytorch.common.similarity`    : L2 정규화 / 코사인 유사도 행렬
 """
 
 from __future__ import annotations
 
+from .checkpoint import (
+    ensure_checkpoint_path,
+    load_model_state,
+    load_state_dict,
+    save_state_dict,
+)
+from .errors import CheckpointError, ConfigError, InputError
 from .masking import build_causal_mask
 from .similarity import cosine_similarity_matrix, normalize_l2
+from .tensor_checks import (
+    ensure_floating_tensor,
+    ensure_same_device,
+    ensure_tensor,
+    ensure_token_tensor,
+    resolve_device,
+)
 from .validation import (
+    ensure_bool,
+    ensure_choice,
     ensure_divisible,
     ensure_ndim,
     ensure_positive_even,
     ensure_positive_int,
+    ensure_real_number,
     ensure_stage_sizes,
 )
 
