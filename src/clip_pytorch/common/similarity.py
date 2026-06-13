@@ -9,6 +9,10 @@ from typing import Optional
 
 import torch
 
+from .errors import InputError
+from .tensor_checks import ensure_floating_tensor
+from .validation import ensure_real_number
+
 __all__ = ["normalize_l2", "cosine_similarity_matrix"]
 
 
@@ -17,8 +21,10 @@ def normalize_l2(x: torch.Tensor, *, dim: int = -1, eps: float = 1e-12) -> torch
 
     0 벡터에서도 ``NaN`` 이 생기지 않도록 norm 을 ``eps`` 로 하한 클램프합니다.
     """
-    if eps <= 0:
+    eps = ensure_real_number("eps", eps, minimum=0.0)
+    if eps == 0.0:
         raise ValueError(f"eps 는 0 보다 커야 합니다. (got {eps})")
+    ensure_floating_tensor("x", x)
     return x / x.norm(dim=dim, keepdim=True).clamp_min(eps)
 
 
@@ -39,13 +45,10 @@ def cosine_similarity_matrix(
     logit_scale:
         곱해줄 스케일 (CLIP 의 ``logit_scale.exp()``). ``None`` 이면 곱하지 않는다.
     """
-    if image_features.ndim != 2 or text_features.ndim != 2:
-        raise ValueError(
-            "image_features 와 text_features 는 2차원이어야 합니다. "
-            f"(got {tuple(image_features.shape)}, {tuple(text_features.shape)})"
-        )
+    ensure_floating_tensor("image_features", image_features, ndim=2)
+    ensure_floating_tensor("text_features", text_features, ndim=2)
     if image_features.shape[-1] != text_features.shape[-1]:
-        raise ValueError(
+        raise InputError(
             "임베딩 차원이 서로 다릅니다. "
             f"(image={image_features.shape[-1]}, text={text_features.shape[-1]})"
         )
