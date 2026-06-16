@@ -52,6 +52,11 @@ def cosine_similarity_matrix(
             "임베딩 차원이 서로 다릅니다. "
             f"(image={image_features.shape[-1]}, text={text_features.shape[-1]})"
         )
+    if image_features.shape[0] == 0 or text_features.shape[0] == 0:
+        raise InputError(
+            "빈 batch 의 feature 행렬은 유사도를 계산할 수 없습니다. "
+            f"(got {tuple(image_features.shape)}, {tuple(text_features.shape)})"
+        )
 
     image_features = normalize_l2(image_features)
     text_features = normalize_l2(text_features)

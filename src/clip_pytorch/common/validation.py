@@ -2,12 +2,23 @@
 
 모델 생성자와 ``forward`` 에서 반복되는 경계값 검증을 한곳에 모았습니다.
 torch 없이도 import 할 수 있도록 순수 파이썬으로만 작성합니다.
+
+예외 규약
+---------
+- 타입이 잘못된 경우 ``TypeError``
+- 값의 범위가 잘못된 경우 :class:`~clip_pytorch.common.errors.ConfigError`
+  (``ValueError`` 하위 타입)
+- 입력 텐서의 차원이 잘못된 경우 :class:`~clip_pytorch.common.errors.InputError`
+  (``ValueError`` 하위 타입)
 """
 
 from __future__ import annotations
 
-from numbers import Integral
+import math
+from numbers import Integral, Real
 from typing import Any, Iterable, Sequence, Tuple
+
+from .errors import ConfigError, InputError, describe
 
 __all__ = [
     "ensure_positive_int",
