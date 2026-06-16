@@ -21,11 +21,14 @@ from typing import Any, Iterable, Sequence, Tuple
 from .errors import ConfigError, InputError, describe
 
 __all__ = [
-    "ensure_positive_int",
-    "ensure_positive_even",
+    "ensure_bool",
+    "ensure_choice",
     "ensure_divisible",
-    "ensure_stage_sizes",
     "ensure_ndim",
+    "ensure_positive_even",
+    "ensure_positive_int",
+    "ensure_real_number",
+    "ensure_stage_sizes",
 ]
 
 
@@ -40,10 +43,10 @@ def ensure_positive_int(name: str, value: Any, *, minimum: int = 1) -> int:
         ``minimum`` 보다 작은 경우.
     """
     if isinstance(value, bool) or not isinstance(value, Integral):
-        raise TypeError(f"{name} 는 정수여야 합니다. (got {type(value).__name__}: {value!r})")
+        raise TypeError(f"{name} 는 정수여야 합니다. (got {describe(value)})")
     result = int(value)
     if result < minimum:
-        raise ValueError(f"{name} 는 {minimum} 이상이어야 합니다. (got {result})")
+        raise ConfigError(f"{name} 는 {minimum} 이상이어야 합니다. (got {result})")
     return result
 
 
