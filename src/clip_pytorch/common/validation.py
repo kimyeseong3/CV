@@ -54,16 +54,75 @@ def ensure_positive_even(name: str, value: Any, *, minimum: int = 2) -> int:
     """``value`` 가 ``minimum`` 이상의 짝수인지 확인하고 ``int`` 로 반환한다."""
     result = ensure_positive_int(name, value, minimum=minimum)
     if result % 2 != 0:
-        raise ValueError(f"{name} 는 짝수여야 합니다. (got {result})")
+        raise ConfigError(f"{name} 는 짝수여야 합니다. (got {result})")
     return result
+
+
+def ensure_bool(name: str, value: Any) -> bool:
+    """``value`` 가 ``bool`` 인지 확인하고 그대로 반환한다.
+
+    ``0``/``1`` 같은 정수를 조용히 ``True``/``False`` 로 바꾸지 않도록
+    ``bool`` 타입만 허용합니다.
+    """
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} 는 bool 이어야 합니다. (got {describe(value)})")
+    return value
+
+
+def ensure_real_number(
+    name: str,
+    value: Any,
+    *,
+    minimum: float | None = None,
+    maximum: float | None = None,
+) -> float:
+    """``value`` 가 유한한 실수이고 ``[minimum, maximum]`` 범위인지 확인한다.
+
+    ``minimum``/``maximum`` 은 경계값을 **포함**합니다.
+
+    Raises
+    ------
+    TypeError
+        ``bool`` 또는 실수가 아닌 값이 들어온 경우.
+    ValueError
+        ``NaN``/``inf`` 이거나 범위를 벗어난 경우.
+    """
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise TypeError(f"{name} 는 실수여야 합니다. (got {describe(value)})")
+    result = float(value)
+    if not math.isfinite(result):
+        raise ConfigError(f"{name} 는 유한한 실수여야 합니다. (got {result})")
+    if minimum is not None and result < minimum:
+        raise ConfigError(f"{name} 는 {minimum} 이상이어야 합니다. (got {result})")
+    if maximum is not None and result > maximum:
+        raise ConfigError(f"{name} 는 {maximum} 이하여야 합니다. (got {result})")
+    return result
+
+
+def ensure_choice(name: str, value: Any, choices: Sequence[str]) -> str:
+    """``value`` 가 ``choices`` 중 하나인지 확인하고 반환한다.
+
+    Raises
+    ------
+    TypeError
+        문자열이 아닌 값이 들어온 경우.
+    ValueError
+        허용된 선택지가 아닌 경우.
+    """
+    options = tuple(choices)
+    if not isinstance(value, str):
+        raise TypeError(f"{name} 는 문자열이어야 합니다. (got {describe(value)})")
+    if value not in options:
+        raise ConfigError(f"{name} 는 {options} 중 하나여야 합니다. (got {value!r})")
+    return value
 
 
 def ensure_divisible(name: str, value: int, divisor_name: str, divisor: int) -> None:
     """``value`` 가 ``divisor`` 로 나누어 떨어지는지 확인한다."""
     if divisor == 0:
-        raise ValueError(f"{divisor_name} 는 0 일 수 없습니다.")
+        raise ConfigError(f"{divisor_name} 는 0 일 수 없습니다.")
     if value % divisor != 0:
-        raise ValueError(
+        raise ConfigError(
             f"{name}({value}) 은 {divisor_name}({divisor}) 로 나누어 떨어져야 합니다."
         )
 
