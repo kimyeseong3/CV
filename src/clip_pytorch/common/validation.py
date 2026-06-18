@@ -142,17 +142,22 @@ def ensure_stage_sizes(
     ValueError
         stage 개수가 ``stages`` 와 다르거나, 각 값이 1 미만인 경우.
     """
+    if isinstance(layers, (str, bytes)):
+        raise TypeError(f"{name} 는 정수 시퀀스여야 합니다. (got {describe(layers)})")
     try:
-        sizes = tuple(int(size) for size in layers)
-    except (TypeError, ValueError) as exc:
-        raise TypeError(f"{name} 는 정수 시퀀스여야 합니다. (got {layers!r})") from exc
+        sizes = tuple(
+            ensure_positive_int(f"{name}[{index}]", size)
+            for index, size in enumerate(layers)
+        )
+    except TypeError as exc:
+        raise TypeError(
+            f"{name} 는 정수 시퀀스여야 합니다. (got {describe(layers)}; {exc})"
+        ) from exc
 
     if len(sizes) != stages:
-        raise ValueError(
+        raise ConfigError(
             f"{name} 는 {stages}개 stage 크기를 가져야 합니다. (got {list(sizes)!r})"
         )
-    if any(size < 1 for size in sizes):
-        raise ValueError(f"{name} 의 각 값은 1 이상이어야 합니다. (got {list(sizes)!r})")
     return sizes
 
 
