@@ -162,8 +162,14 @@ def ensure_stage_sizes(
 
 
 def ensure_ndim(name: str, shape: Sequence[int], ndim: int) -> None:
-    """텐서 ``shape`` 의 차원 수가 ``ndim`` 인지 확인한다."""
+    """텐서 ``shape`` 의 차원 수가 ``ndim`` 인지 확인한다.
+
+    Raises
+    ------
+    ValueError
+        차원 수가 ``ndim`` 과 다른 경우 (:class:`InputError`).
+    """
     if len(shape) != ndim:
-        raise ValueError(
+        raise InputError(
             f"{name} 는 {ndim}차원이어야 합니다. (got shape={tuple(int(d) for d in shape)})"
         )

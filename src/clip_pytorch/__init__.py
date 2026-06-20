@@ -20,8 +20,14 @@ from __future__ import annotations
 
 from .clip import CLIP, AttentionPool2d, ModifiedResNet, VisionTransformer
 from .common import (
+    CheckpointError,
+    ConfigError,
+    InputError,
     build_causal_mask,
     cosine_similarity_matrix,
+    ensure_bool,
+    ensure_checkpoint_path,
+    ensure_choice,
     ensure_divisible,
     ensure_ndim,
     ensure_positive_even,
