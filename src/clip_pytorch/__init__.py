@@ -90,14 +90,33 @@ __all__ = [
     "ModifiedResNet",
     "VisionTransformer",
     "CLIP",
-    # Common
-    "build_causal_mask",
-    "cosine_similarity_matrix",
-    "normalize_l2",
+    # Common - errors
+    "CheckpointError",
+    "ConfigError",
+    "InputError",
+    # Common - validation (torch 불필요)
+    "ensure_bool",
+    "ensure_choice",
     "ensure_divisible",
     "ensure_ndim",
     "ensure_positive_even",
     "ensure_positive_int",
+    "ensure_real_number",
     "ensure_stage_sizes",
+    # Common - checkpoint
+    "ensure_checkpoint_path",
+    "load_model_state",
+    "load_state_dict",
+    "save_state_dict",
+    # Common - tensor / device
+    "ensure_floating_tensor",
+    "ensure_same_device",
+    "ensure_tensor",
+    "ensure_token_tensor",
+    "resolve_device",
+    # Common - masking / similarity
+    "build_causal_mask",
+    "cosine_similarity_matrix",
+    "normalize_l2",
     "__version__",
 ]

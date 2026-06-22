@@ -10,7 +10,9 @@ from typing import Optional
 import torch
 import torch.nn as nn
 
-from ..common.validation import ensure_divisible, ensure_ndim, ensure_positive_int
+from ..common.errors import InputError
+from ..common.tensor_checks import ensure_floating_tensor
+from ..common.validation import ensure_divisible, ensure_positive_int
 
 __all__ = ["AttentionPool2d"]
 
