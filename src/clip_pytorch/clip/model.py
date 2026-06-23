@@ -20,6 +20,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+from ..common.errors import ConfigError, InputError
 from ..common.masking import build_causal_mask
 from ..common.similarity import cosine_similarity_matrix
 from ..common.validation import (

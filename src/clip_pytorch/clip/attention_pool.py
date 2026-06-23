@@ -51,16 +51,16 @@ class AttentionPool2d(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
         """``(batch, C, H, W)`` -> ``(batch, output_dim)``."""
-        ensure_ndim("입력", x.shape, 4)
+        ensure_floating_tensor("입력", x, ndim=4)
         if x.shape[1] != self.embed_dim:
-            raise ValueError(
+            raise InputError(
                 f"channel 이 embed_dim({self.embed_dim}) 과 다릅니다. (got {x.shape[1]})"
             )
 
         batch = x.shape[0]
         tokens = x.flatten(2).permute(2, 0, 1)  # NCHW -> (HW)NC
         if tokens.shape[0] != self.spacial_dim ** 2:
-            raise ValueError(
+            raise InputError(
                 "feature map 크기가 spacial_dim 과 맞지 않습니다. "
                 f"(expected {self.spacial_dim ** 2} tokens, got {tokens.shape[0]})"
             )
