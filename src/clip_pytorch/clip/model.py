@@ -23,11 +23,12 @@ import torch.nn as nn
 from ..common.errors import ConfigError, InputError
 from ..common.masking import build_causal_mask
 from ..common.similarity import cosine_similarity_matrix
-from ..common.validation import (
-    ensure_ndim,
-    ensure_positive_int,
-    ensure_stage_sizes,
+from ..common.tensor_checks import (
+    ensure_floating_tensor,
+    ensure_same_device,
+    ensure_token_tensor,
 )
+from ..common.validation import ensure_positive_int, ensure_stage_sizes
 from ..transformer import LayerNorm, Transformer
 from .modified_resnet import ModifiedResNet
 from .vision_transformer import VisionTransformer
@@ -97,7 +98,7 @@ class CLIP(nn.Module):
             stage_sizes = ensure_stage_sizes(vision_layers)
             vision_heads = vision_width * 32 // 64  # AttentionPool 의 head 개수
             if vision_heads <= 0:
-                raise ValueError(
+                raise ConfigError(
                     f"ResNet vision encoder 를 쓰려면 vision_width({vision_width}) 는 2 이상이어야 합니다."
                 )
             self.visual: nn.Module = ModifiedResNet(
@@ -112,7 +113,7 @@ class CLIP(nn.Module):
             # vision_layers 가 int 이면 ViT (예: 12 -> 12-layer ViT)
             vision_layers = ensure_positive_int("vision_layers", vision_layers)
             if vision_patch_size is None:
-                raise ValueError("ViT 를 사용할 때는 vision_patch_size 가 필요합니다.")
+                raise ConfigError("ViT 를 사용할 때는 vision_patch_size 가 필요합니다.")
             vision_heads = vision_width // 64
             if vision_heads <= 0:
                 raise ValueError(
