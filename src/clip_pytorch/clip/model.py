@@ -116,7 +116,7 @@ class CLIP(nn.Module):
                 raise ConfigError("ViT 를 사용할 때는 vision_patch_size 가 필요합니다.")
             vision_heads = vision_width // 64
             if vision_heads <= 0:
-                raise ValueError(
+                raise ConfigError(
                     f"ViT 를 쓰려면 vision_width({vision_width}) 는 64 이상이어야 합니다."
                 )
             self.visual = VisionTransformer(
@@ -218,7 +218,7 @@ class CLIP(nn.Module):
 
         ``(batch, 3, H, W)`` -> ``(batch, embed_dim)``
         """
-        ensure_ndim("image", image.shape, 4)
+        ensure_floating_tensor("image", image, ndim=4)
         return self.visual(image.type(self.dtype))
 
     # ========================================
@@ -229,9 +229,9 @@ class CLIP(nn.Module):
 
         ``(batch, context_length)`` 토큰 ID -> ``(batch, embed_dim)``
         """
-        ensure_ndim("text", text.shape, 2)
+        ensure_token_tensor("text", text, ndim=2)
         if text.shape[1] != self.context_length:
-            raise ValueError(
+            raise InputError(
                 f"text 의 토큰 길이는 context_length({self.context_length}) 와 같아야 합니다. "
                 f"(got {text.shape[1]})"
             )
