@@ -15,12 +15,9 @@ from typing import Sequence
 import torch
 import torch.nn as nn
 
-from ..common.validation import (
-    ensure_ndim,
-    ensure_positive_even,
-    ensure_positive_int,
-    ensure_stage_sizes,
-)
+from ..common.errors import ConfigError, InputError
+from ..common.tensor_checks import ensure_floating_tensor
+from ..common.validation import ensure_positive_even, ensure_positive_int, ensure_stage_sizes
 from ..resnet import Bottleneck
 from .attention_pool import AttentionPool2d
 
@@ -60,7 +57,7 @@ class ModifiedResNet(nn.Module):
         self.input_resolution = ensure_positive_int("input_resolution", input_resolution)
         self.width = ensure_positive_even("width", width)
         if self.input_resolution % 32 != 0:
-            raise ValueError(
+            raise ConfigError(
                 f"input_resolution({self.input_resolution}) 은 32 로 나누어 떨어져야 합니다."
             )
 
@@ -114,9 +111,9 @@ class ModifiedResNet(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
         """``(batch, 3, H, W)`` -> ``(batch, output_dim)``."""
-        ensure_ndim("입력", x.shape, 4)
+        ensure_floating_tensor("입력", x, ndim=4)
         if x.shape[1] != 3:
-            raise ValueError(f"입력 채널은 3이어야 합니다. (got {x.shape[1]})")
+            raise InputError(f"입력 채널은 3이어야 합니다. (got {x.shape[1]})")
         if x.shape[-2] != self.input_resolution or x.shape[-1] != self.input_resolution:
             raise ValueError(
                 f"입력 해상도는 {self.input_resolution}x{self.input_resolution} 이어야 합니다. "
