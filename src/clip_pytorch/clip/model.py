@@ -239,8 +239,9 @@ class CLIP(nn.Module):
             min_id = int(text.min())
             max_id = int(text.max())
             if min_id < 0 or max_id >= self.vocab_size:
-                raise ValueError(
-                    f"토큰 ID 는 [0, {self.vocab_size}) 범위여야 합니다. (got [{min_id}, {max_id}])"
+                raise InputError(
+                    f"토큰 ID 는 [0, {self.vocab_size}) 범위여야 합니다. "
+                    f"(got [{min_id}, {max_id}])"
                 )
 
         x = self.token_embedding(text).type(self.dtype)  # (batch, context_length, width)
@@ -268,13 +269,14 @@ class CLIP(nn.Module):
             각각 ``(batch, batch)`` 유사도 행렬. 학습 시 대각선이 최대가 되도록
             cross entropy loss 를 계산합니다.
         """
-        ensure_ndim("image", image.shape, 4)
-        ensure_ndim("text", text.shape, 2)
+        ensure_floating_tensor("image", image, ndim=4)
+        ensure_token_tensor("text", text, ndim=2)
         if image.shape[0] != text.shape[0]:
-            raise ValueError(
+            raise InputError(
                 "image 와 text 의 batch 크기가 다릅니다. "
                 f"(image={image.shape[0]}, text={text.shape[0]})"
             )
+        ensure_same_device(("image", image), ("text", text))
 
         image_features = self.encode_image(image)  # (batch, embed_dim)
         text_features = self.encode_text(text)  # (batch, embed_dim)
