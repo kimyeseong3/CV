@@ -9,7 +9,9 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
-from ..common.validation import ensure_divisible, ensure_ndim, ensure_positive_int
+from ..common.errors import InputError
+from ..common.tensor_checks import ensure_floating_tensor
+from ..common.validation import ensure_divisible, ensure_positive_int
 from ..transformer import LayerNorm, Transformer
 
 __all__ = ["VisionTransformer"]
@@ -78,9 +80,9 @@ class VisionTransformer(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
         """``(batch, 3, H, W)`` -> ``(batch, output_dim)``."""
-        ensure_ndim("입력", x.shape, 4)
+        ensure_floating_tensor("입력", x, ndim=4)
         if x.shape[1] != 3:
-            raise ValueError(f"입력 채널은 3이어야 합니다. (got {x.shape[1]})")
+            raise InputError(f"입력 채널은 3이어야 합니다. (got {x.shape[1]})")
         if x.shape[-2] != self.input_resolution or x.shape[-1] != self.input_resolution:
             raise ValueError(
                 f"입력 해상도는 {self.input_resolution}x{self.input_resolution} 이어야 합니다. "
