@@ -84,7 +84,7 @@ class VisionTransformer(nn.Module):
         if x.shape[1] != 3:
             raise InputError(f"입력 채널은 3이어야 합니다. (got {x.shape[1]})")
         if x.shape[-2] != self.input_resolution or x.shape[-1] != self.input_resolution:
-            raise ValueError(
+            raise InputError(
                 f"입력 해상도는 {self.input_resolution}x{self.input_resolution} 이어야 합니다. "
                 f"(got {x.shape[-2]}x{x.shape[-1]})"
             )

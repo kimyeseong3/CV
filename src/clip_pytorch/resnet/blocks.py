@@ -11,7 +11,9 @@ from typing import Callable, Optional
 import torch
 import torch.nn as nn
 
-from ..common.validation import ensure_ndim, ensure_positive_int
+from ..common.errors import ConfigError, InputError
+from ..common.tensor_checks import ensure_floating_tensor
+from ..common.validation import ensure_bool, ensure_divisible, ensure_positive_int
 
 __all__ = ["BasicBlock", "Bottleneck", "build_downsample"]
 
@@ -67,7 +69,11 @@ class BasicBlock(nn.Module):
         self.relu = nn.ReLU(inplace=True)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
-        ensure_ndim("입력", x.shape, 4)
+        ensure_floating_tensor("입력", x, ndim=4)
+        if x.shape[1] != self.in_channels:
+            raise InputError(
+                f"입력 채널이 in_channels({self.in_channels}) 와 다릅니다. (got {x.shape[1]})"
+            )
         identity = x
 
         out = self.relu(self.bn1(self.conv1(x)))
@@ -108,6 +114,10 @@ class Bottleneck(nn.Module):
         self.groups = ensure_positive_int("groups", groups)
         self.base_width = ensure_positive_int("base_width", base_width)
         self.dilation = ensure_positive_int("dilation", dilation)
+        self.zero_init_residual = ensure_bool("zero_init_residual", zero_init_residual)
+        ensure_divisible(
+            "planes * base_width", self.planes * self.base_width, "64", 64
+        )
 
         norm_layer = norm_layer or nn.BatchNorm2d
         width = int(self.planes * (self.base_width / 64.0)) * self.groups
