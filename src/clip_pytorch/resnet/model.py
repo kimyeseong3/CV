@@ -7,7 +7,9 @@ from typing import Any, Callable, List, Optional, Sequence, Type
 import torch
 import torch.nn as nn
 
-from ..common.validation import ensure_ndim, ensure_positive_int, ensure_stage_sizes
+from ..common.errors import InputError
+from ..common.tensor_checks import ensure_floating_tensor
+from ..common.validation import ensure_bool, ensure_positive_int, ensure_stage_sizes
 from .blocks import build_downsample
 
 __all__ = ["ResNet"]

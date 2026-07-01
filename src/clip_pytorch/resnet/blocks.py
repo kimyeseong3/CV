@@ -122,7 +122,7 @@ class Bottleneck(nn.Module):
         norm_layer = norm_layer or nn.BatchNorm2d
         width = int(self.planes * (self.base_width / 64.0)) * self.groups
         if width <= 0:
-            raise ValueError(
+            raise ConfigError(
                 "bottleneck 내부 채널 수가 0 이하입니다. "
                 f"(planes={self.planes}, base_width={self.base_width}, groups={self.groups})"
             )
@@ -146,13 +146,17 @@ class Bottleneck(nn.Module):
         self.relu = nn.ReLU(inplace=True)
         self.downsample = downsample
 
-        if zero_init_residual:
+        if self.zero_init_residual:
             # residual branch 를 0 에서 시작하도록 만들어 항등 매핑으로 출발
             nn.init.zeros_(self.bn3.weight)
             nn.init.zeros_(self.bn3.bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
-        ensure_ndim("입력", x.shape, 4)
+        ensure_floating_tensor("입력", x, ndim=4)
+        if x.shape[1] != self.in_channels:
+            raise InputError(
+                f"입력 채널이 in_channels({self.in_channels}) 와 다릅니다. (got {x.shape[1]})"
+            )
         identity = x
 
         out = self.relu(self.bn1(self.conv1(x)))
