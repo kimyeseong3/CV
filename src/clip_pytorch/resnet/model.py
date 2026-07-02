@@ -45,11 +45,15 @@ class ResNet(nn.Module):
     ) -> None:
         super().__init__()
 
+        if not isinstance(block, type):
+            raise TypeError(
+                f"block 은 BasicBlock/Bottleneck 같은 nn.Module 클래스여야 합니다. (got {block!r})"
+            )
         self.block = block
         self.stage_sizes: List[int] = list(ensure_stage_sizes(layers))
         self.num_classes = ensure_positive_int("num_classes", num_classes)
         self.num_channels = ensure_positive_int("num_channels", num_channels)
-        self.zero_init_residual = bool(zero_init_residual)
+        self.zero_init_residual = ensure_bool("zero_init_residual", zero_init_residual)
         self.in_channels = 64
 
         self.conv1 = nn.Conv2d(
@@ -135,9 +139,9 @@ class ResNet(nn.Module):
         return block(in_channels, planes, **kwargs)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
-        ensure_ndim("입력", x.shape, 4)
+        ensure_floating_tensor("입력", x, ndim=4)
         if x.shape[1] != self.num_channels:
-            raise ValueError(
+            raise InputError(
                 f"입력 채널은 {self.num_channels} 이어야 합니다. (got {x.shape[1]})"
             )
 
