@@ -8,7 +8,9 @@ from typing import Optional
 import torch
 import torch.nn as nn
 
-from ..common.validation import ensure_divisible, ensure_ndim, ensure_positive_int
+from ..common.errors import InputError
+from ..common.tensor_checks import ensure_floating_tensor, ensure_tensor
+from ..common.validation import ensure_divisible, ensure_positive_int
 from .layers import LayerNorm, QuickGELU
 
 __all__ = ["ResidualAttentionBlock"]
@@ -32,6 +34,13 @@ class ResidualAttentionBlock(nn.Module):
         self.d_model = ensure_positive_int("d_model", d_model)
         self.n_head = ensure_positive_int("n_head", n_head)
         ensure_divisible("d_model", self.d_model, "n_head", self.n_head)
+        if attn_mask is not None:
+            ensure_tensor("attn_mask", attn_mask, ndim=2)
+            if attn_mask.shape[0] != attn_mask.shape[1]:
+                raise ValueError(
+                    "attn_mask 는 (seq, seq) 정사각 행렬이어야 합니다. "
+                    f"(got shape={tuple(attn_mask.shape)})"
+                )
 
         self.attn = nn.MultiheadAttention(self.d_model, self.n_head)
         self.ln_1 = LayerNorm(self.d_model)
@@ -56,9 +65,9 @@ class ResidualAttentionBlock(nn.Module):
         return out
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
-        ensure_ndim("입력", x.shape, 3)
+        ensure_floating_tensor("입력", x, ndim=3)
         if x.shape[-1] != self.d_model:
-            raise ValueError(
+            raise InputError(
                 f"마지막 차원이 d_model({self.d_model}) 과 다릅니다. (got shape={tuple(x.shape)})"
             )
         x = x + self.attention(self.ln_1(x))
