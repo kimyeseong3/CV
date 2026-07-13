@@ -5,6 +5,8 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
+from ..common.tensor_checks import ensure_floating_tensor
+
 __all__ = ["LayerNorm", "QuickGELU"]
 
 
@@ -16,6 +18,7 @@ class LayerNorm(nn.LayerNorm):
     """
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
+        ensure_floating_tensor("입력", x)
         orig_dtype = x.dtype
         normalized = super().forward(x.type(torch.float32))
         return normalized.type(orig_dtype)
@@ -25,4 +28,5 @@ class QuickGELU(nn.Module):
     """CLIP 이 사용하는 GELU 근사 (sigmoid 근사)."""
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
+        ensure_floating_tensor("입력", x)
         return x * torch.sigmoid(1.702 * x)
