@@ -42,6 +42,13 @@ class Transformer(nn.Module):
         self.layers = ensure_positive_int("layers", layers)
         self.heads = ensure_positive_int("heads", heads)
         ensure_divisible("width", self.width, "heads", self.heads)
+        if attn_mask is not None:
+            ensure_tensor("attn_mask", attn_mask, ndim=2)
+            if attn_mask.shape[0] != attn_mask.shape[1]:
+                raise ValueError(
+                    "attn_mask 는 (seq, seq) 정사각 행렬이어야 합니다. "
+                    f"(got shape={tuple(attn_mask.shape)})"
+                )
 
         self.resblocks = nn.Sequential(
             *[ResidualAttentionBlock(self.width, self.heads, attn_mask) for _ in range(self.layers)]
@@ -49,9 +56,9 @@ class Transformer(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # type: ignore[override]
         """``(sequence, batch, width)`` -> ``(sequence, batch, width)``."""
-        ensure_ndim("입력", x.shape, 3)
+        ensure_floating_tensor("입력", x, ndim=3)
         if x.shape[-1] != self.width:
-            raise ValueError(
+            raise InputError(
                 f"마지막 차원이 width({self.width}) 와 다릅니다. (got shape={tuple(x.shape)})"
             )
         for block in self.resblocks:
