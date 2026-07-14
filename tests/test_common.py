@@ -1,19 +1,24 @@
-"""``clip_pytorch.common.validation`` 단위 테스트 (torch 없이 실행 가능).
+"""``clip_pytorch.common`` 의 torch 불필요 모듈 단위 테스트.
 
-패키지 ``__init__`` 이 torch 를 import 하므로, 파일 경로로 직접 로드해서
-torch 가 설치되지 않은 환경에서도 검증 로직을 테스트합니다.
+패키지 ``__init__`` 이 torch 를 import 하므로, ``clip_pytorch`` /
+``clip_pytorch.common`` 을 빈 패키지 스텁으로 등록한 뒤 파일 경로로 직접
+모듈을 로드합니다. 덕분에 torch 가 설치되지 않은 환경에서도
+``errors`` / ``validation`` / ``checkpoint`` / ``tensor_checks`` 의
+torch 비의존 로직을 그대로 검증할 수 있습니다.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
-VALIDATION_PATH = ROOT / "src" / "clip_pytorch" / "common" / "validation.py"
+PACKAGE_DIR = ROOT / "src" / "clip_pytorch"
+COMMON_DIR = PACKAGE_DIR / "common"
 
 
 def _load_validation() -> ModuleType:
