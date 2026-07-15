@@ -21,16 +21,37 @@ PACKAGE_DIR = ROOT / "src" / "clip_pytorch"
 COMMON_DIR = PACKAGE_DIR / "common"
 
 
-def _load_validation() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("clip_pytorch_validation", VALIDATION_PATH)
+def _install_stub_packages() -> None:
+    """torch 를 import 하지 않도록 상위 패키지를 빈 패키지로 등록한다."""
+    for name, path in (("clip_pytorch", PACKAGE_DIR), ("clip_pytorch.common", COMMON_DIR)):
+        if name in sys.modules:
+            continue
+        package = ModuleType(name)
+        package.__path__ = [str(path)]
+        package.__package__ = name
+        sys.modules[name] = package
+
+
+def _load(module_name: str) -> ModuleType:
+    """``clip_pytorch.common.<module_name>`` 을 파일 경로로 로드한다."""
+    _install_stub_packages()
+    full_name = f"clip_pytorch.common.{module_name}"
+    existing = sys.modules.get(full_name)
+    if existing is not None and getattr(existing, "__file__", None):
+        return existing
+    path = COMMON_DIR / f"{module_name}.py"
+    spec = importlib.util.spec_from_file_location(full_name, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
+    sys.modules[full_name] = module
     spec.loader.exec_module(module)
     return module
 
 
-validation = _load_validation()
+errors = _load("errors")
+validation = _load("validation")
+checkpoint = _load("checkpoint")
+tensor_checks = _load("tensor_checks")
 
 
 class EnsurePositiveIntTests(unittest.TestCase):
@@ -52,6 +73,10 @@ class EnsurePositiveIntTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError):
                     validation.ensure_positive_int("n", value)
+
+    def test_raises_config_error(self) -> None:
+        with self.assertRaises(errors.ConfigError):
+            validation.ensure_positive_int("n", 0)
 
 
 class EnsurePositiveEvenTests(unittest.TestCase):
