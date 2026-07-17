@@ -27,7 +27,15 @@ if str(SRC) not in sys.path:
 
 LAYOUT: Dict[str, List[str]] = {
     "": ["__init__.py"],
-    "common": ["__init__.py", "validation.py", "masking.py", "similarity.py"],
+    "common": [
+        "__init__.py",
+        "errors.py",
+        "validation.py",
+        "checkpoint.py",
+        "tensor_checks.py",
+        "masking.py",
+        "similarity.py",
+    ],
     "resnet": ["__init__.py", "blocks.py", "model.py", "factory.py"],
     "transformer": ["__init__.py", "layers.py", "block.py", "model.py"],
     "clip": [
