@@ -35,6 +35,9 @@ dev = [
 Homepage = "https://github.com/kimyeseong3/cv"
 Source = "https://github.com/kimyeseong3/cv"
 
+[project.scripts]
+clip-pytorch = "clip_pytorch.cli:main"
+
 [tool.setuptools]
 package-dir = { "" = "src" }
 

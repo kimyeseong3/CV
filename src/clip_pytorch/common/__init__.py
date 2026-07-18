@@ -2,6 +2,8 @@
 
 - :mod:`~clip_pytorch.common.errors`        : 검증용 예외 타입과 메시지 컨텍스트 헬퍼 (torch 불필요)
 - :mod:`~clip_pytorch.common.validation`    : 경계값 검증 헬퍼 (torch 불필요)
+- :mod:`~clip_pytorch.common.config`        : 실행 설정 기본값(RunConfig)과 설정 검증 (torch 불필요)
+- :mod:`~clip_pytorch.common.seed`          : 재현 가능한 난수 시드 설정 (torch/numpy 선택적)
 - :mod:`~clip_pytorch.common.checkpoint`    : checkpoint 경로 검증 / state_dict 저장·불러오기
 - :mod:`~clip_pytorch.common.tensor_checks` : 입력 텐서(dtype/차원/device) 검증과 device 선택
 - :mod:`~clip_pytorch.common.masking`       : causal attention mask 생성
