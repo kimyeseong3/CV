@@ -29,7 +29,9 @@ from .config import (
     normalize_device_spec,
 )
 from .errors import CheckpointError, ConfigError, InputError
+from .io import CheckpointLoadResult, load_checkpoint, save_checkpoint
 from .masking import build_causal_mask
+from .seed import seed_worker, set_seed
 from .similarity import cosine_similarity_matrix, normalize_l2
 from .tensor_checks import (
     ensure_floating_tensor,
@@ -54,6 +56,13 @@ __all__ = [
     "CheckpointError",
     "ConfigError",
     "InputError",
+    # config
+    "DEFAULT_DEVICE_SPEC",
+    "DEFAULT_SEED",
+    "MAX_SEED",
+    "RunConfig",
+    "ensure_seed",
+    "normalize_device_spec",
     # validation (torch 불필요)
     "ensure_bool",
     "ensure_choice",
