@@ -72,11 +72,19 @@ __all__ = [
     "ensure_positive_int",
     "ensure_real_number",
     "ensure_stage_sizes",
+    # seed
+    "seed_worker",
+    "set_seed",
     # checkpoint
     "ensure_checkpoint_path",
+    "load_checkpoint_payload",
     "load_model_state",
     "load_state_dict",
     "save_state_dict",
+    # checkpoint io
+    "CheckpointLoadResult",
+    "load_checkpoint",
+    "save_checkpoint",
     # tensor / device
     "ensure_floating_tensor",
     "ensure_same_device",
