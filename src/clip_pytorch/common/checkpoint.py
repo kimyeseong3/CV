@@ -142,17 +142,17 @@ def save_state_dict(
 
     payload: dict[str, Any] = {STATE_DICT_KEY: dict(state)}
     if metadata is not None:
-        payload["metadata"] = dict(metadata)
+        payload[METADATA_KEY] = dict(metadata)
     torch.save(payload, target)
     return target
 
 
-def load_state_dict(
+def load_checkpoint_payload(
     path: PathLike,
     *,
     map_location: Optional[Union[str, Any]] = None,
-) -> MutableMapping[str, Any]:
-    """checkpoint 파일에서 ``state_dict`` 를 읽어 반환한다.
+) -> Tuple[MutableMapping[str, Any], dict[str, Any]]:
+    """checkpoint 파일을 읽어 ``(state_dict, metadata)`` 튜플로 반환한다.
 
     ``{"state_dict": ...}`` 형태와 state_dict 자체를 저장한 형태를 모두 지원합니다.
     payload 가 ``dict[str, Tensor]`` 가 아니면 :class:`CheckpointError` 를 던집니다.
