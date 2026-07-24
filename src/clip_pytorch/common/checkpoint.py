@@ -15,13 +15,14 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Mapping, MutableMapping, Optional, Union
+from typing import Any, Mapping, MutableMapping, Optional, Tuple, Union
 
 from .errors import CheckpointError, describe
 from .validation import ensure_bool
 
 __all__ = [
     "ensure_checkpoint_path",
+    "load_checkpoint_payload",
     "load_model_state",
     "load_state_dict",
     "save_state_dict",
@@ -31,6 +32,8 @@ PathLike = Union[str, "os.PathLike[str]"]
 
 #: checkpoint payload 에서 state_dict 를 담는 기본 key
 STATE_DICT_KEY = "state_dict"
+#: checkpoint payload 에서 metadata 를 담는 기본 key
+METADATA_KEY = "metadata"
 
 
 def ensure_checkpoint_path(
