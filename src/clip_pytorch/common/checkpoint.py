@@ -154,8 +154,8 @@ def load_checkpoint_payload(
 ) -> Tuple[MutableMapping[str, Any], dict[str, Any]]:
     """checkpoint 파일을 읽어 ``(state_dict, metadata)`` 튜플로 반환한다.
 
-    ``{"state_dict": ...}`` 형태와 state_dict 자체를 저장한 형태를 모두 지원합니다.
-    payload 가 ``dict[str, Tensor]`` 가 아니면 :class:`CheckpointError` 를 던집니다.
+    ``{"state_dict": ..., "metadata": ...}`` 형태와 state_dict 자체를 저장한
+    형태를 모두 지원합니다. metadata 가 없으면 빈 ``dict`` 를 돌려줍니다.
 
     Raises
     ------
@@ -164,7 +164,7 @@ def load_checkpoint_payload(
     FileNotFoundError
         파일이 없는 경우.
     CheckpointError
-        payload 구조가 잘못된 경우.
+        payload/state_dict/metadata 구조가 잘못된 경우.
     """
     torch = _torch()
     source = ensure_checkpoint_path(path, name="checkpoint", must_exist=True)
@@ -177,6 +177,7 @@ def load_checkpoint_payload(
             f"checkpoint 를 읽지 못했습니다: {source} ({describe(exc)})"
         ) from exc
 
+    metadata: dict[str, Any] = {}
     if isinstance(payload, Mapping) and STATE_DICT_KEY in payload:
         payload = payload[STATE_DICT_KEY]
     return _validate_state_dict(payload, name="state_dict")
