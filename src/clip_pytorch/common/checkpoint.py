@@ -179,8 +179,39 @@ def load_checkpoint_payload(
 
     metadata: dict[str, Any] = {}
     if isinstance(payload, Mapping) and STATE_DICT_KEY in payload:
+        raw_metadata = payload.get(METADATA_KEY)
+        if raw_metadata is not None:
+            if not isinstance(raw_metadata, Mapping):
+                raise CheckpointError(
+                    f"checkpoint metadata 는 dict 여야 합니다. (got {describe(raw_metadata)})"
+                )
+            metadata = {str(key): value for key, value in raw_metadata.items()}
         payload = payload[STATE_DICT_KEY]
-    return _validate_state_dict(payload, name="state_dict")
+    return _validate_state_dict(payload, name="state_dict"), metadata
+
+
+def load_state_dict(
+    path: PathLike,
+    *,
+    map_location: Optional[Union[str, Any]] = None,
+) -> MutableMapping[str, Any]:
+    """checkpoint 파일에서 ``state_dict`` 를 읽어 반환한다.
+
+    ``{"state_dict": ...}`` 형태와 state_dict 자체를 저장한 형태를 모두 지원합니다.
+    payload 가 ``dict[str, Tensor]`` 가 아니면 :class:`CheckpointError` 를 던집니다.
+    metadata 도 함께 필요하면 :func:`load_checkpoint_payload` 를 사용하세요.
+
+    Raises
+    ------
+    TypeError
+        경로 타입이 잘못된 경우.
+    FileNotFoundError
+        파일이 없는 경우.
+    CheckpointError
+        payload 구조가 잘못된 경우.
+    """
+    state, _ = load_checkpoint_payload(path, map_location=map_location)
+    return state
 
 
 def load_model_state(
