@@ -1,13 +1,16 @@
 """노트북과 같은 내용을 스크립트로 실행하는 smoke demo.
 
 Jupyter 없이도 패키지가 정상 동작하는지 빠르게 확인할 수 있습니다.
-torch 가 설치되어 있지 않으면 안내 메시지를 출력하고 종료합니다.
+실제 데모 구현은 :mod:`clip_pytorch.cli` 에 있고, 이 스크립트는 CLI 인자를
+그대로 넘기는 얇은 래퍼입니다. torch 가 설치되어 있지 않으면 안내 메시지를
+출력하고 종료합니다.
 
 Usage
 -----
     python notebooks/run_smoke_demo.py
     python notebooks/run_smoke_demo.py --model resnet
     python notebooks/run_smoke_demo.py --model clip --vision vit
+    python notebooks/run_smoke_demo.py --seed 7 --device cpu
 """
 
 from __future__ import annotations
