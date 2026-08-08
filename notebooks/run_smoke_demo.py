@@ -25,11 +25,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from clip_pytorch.cli import main as cli_main  # noqa: E402  (sys.path 설정 이후 import)
+from clip_pytorch.common.config import DEFAULT_DEVICE_SPEC, DEFAULT_SEED  # noqa: E402
 
-def run_resnet_demo() -> None:
-    import torch
+__all__ = ["build_parser", "main"]
 
-    from clip_pytorch.resnet import BasicBlock, ResNet, ResNet18, ResNet50
 
     x = torch.randn(2, 3, 224, 224)
     for name, builder in (("ResNet18", ResNet18), ("ResNet50", ResNet50)):
