@@ -64,11 +64,22 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-    if args.model in ("all", "resnet"):
-        run_resnet_demo()
-    if args.model in ("all", "clip"):
-        run_clip_demo(args.vision)
-    return 0
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    forwarded = [
+        "smoke",
+        "--model",
+        args.model,
+        "--vision",
+        args.vision,
+        "--seed",
+        str(args.seed),
+        "--device",
+        args.device,
+    ]
+    if args.save_checkpoint is not None:
+        forwarded += ["--save-checkpoint", args.save_checkpoint]
+    return cli_main(forwarded)
 
 
 if __name__ == "__main__":
