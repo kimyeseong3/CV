@@ -31,66 +31,7 @@ from clip_pytorch.common.config import DEFAULT_DEVICE_SPEC, DEFAULT_SEED  # noqa
 __all__ = ["build_parser", "main"]
 
 
-    x = torch.randn(2, 3, 224, 224)
-    for name, builder in (("ResNet18", ResNet18), ("ResNet50", ResNet50)):
-        model = builder(num_classes=10).eval()
-        with torch.no_grad():
-            out = model(x)
-        params = sum(p.numel() for p in model.parameters())
-        print(f"{name}: output={tuple(out.shape)} params={params:,}")
-
-    small = ResNet(BasicBlock, [1, 1, 1, 1], num_classes=5).eval()
-    with torch.no_grad():
-        print("small:", tuple(small(x[:1]).shape))
-
-
-def _build_tiny_clip(vision: str) -> "object":
-    from clip_pytorch import CLIP
-
-    common = dict(
-        embed_dim=32,
-        image_resolution=32,
-        context_length=16,
-        vocab_size=128,
-        transformer_width=32,
-        transformer_heads=2,
-        transformer_layers=1,
-    )
-    if vision == "resnet":
-        return CLIP(
-            vision_layers=(1, 1, 1, 1),
-            vision_width=4,
-            vision_patch_size=None,
-            **common,
-        )
-    return CLIP(
-        vision_layers=1,
-        vision_width=64,
-        vision_patch_size=8,
-        **common,
-    )
-
-
-def run_clip_demo(vision: str) -> None:
-    import torch
-
-    model = _build_tiny_clip(vision)
-    model.eval()
-
-    images = torch.randn(2, 3, 32, 32)
-    texts = torch.randint(0, 128, (2, 16))
-
-    with torch.no_grad():
-        logits_per_image, logits_per_text = model(images, texts)
-
-    print(f"vision encoder : {type(model.visual).__name__}")
-    print(f"image features : {tuple(model.encode_image(images).shape)}")
-    print(f"text features  : {tuple(model.encode_text(texts).shape)}")
-    print(f"logits_per_image: {tuple(logits_per_image.shape)}")
-    print(f"logits_per_text : {tuple(logits_per_text.shape)}")
-
-
-def main(argv: Sequence[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="clip_pytorch smoke demo")
     parser.add_argument(
         "--model",
@@ -104,15 +45,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="resnet",
         help="CLIP 데모에 사용할 vision encoder (기본: resnet)",
     )
-    args = parser.parse_args(argv)
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help=f"난수 시드 (기본: {DEFAULT_SEED})",
+    )
+    parser.add_argument(
+        "--device",
+        default=DEFAULT_DEVICE_SPEC,
+        help=f"실행 device: auto|cpu|cuda|cuda:N (기본: {DEFAULT_DEVICE_SPEC})",
+    )
+    parser.add_argument(
+        "--save-checkpoint",
+        default=None,
+        help="tiny ResNet checkpoint 를 저장할 경로 (선택)",
+    )
+    return parser
 
-    try:
-        import torch  # noqa: F401
-    except ImportError:
-        print("torch 가 설치되어 있지 않아 데모를 건너뜁니다. `pip install -r requirements.txt`")
-        return 0
-
-    torch.manual_seed(0)
 
     if args.model in ("all", "resnet"):
         run_resnet_demo()
