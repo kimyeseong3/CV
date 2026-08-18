@@ -5,7 +5,8 @@
 - :mod:`clip_pytorch.resnet`      : ResNet 계열 (``BasicBlock``, ``Bottleneck``, ``ResNet``, ``ResNet18``~``ResNet152``)
 - :mod:`clip_pytorch.transformer` : CLIP text encoder 용 Transformer 계열
 - :mod:`clip_pytorch.clip`        : CLIP 전체 모델과 vision encoder (``ModifiedResNet``, ``VisionTransformer``)
-- :mod:`clip_pytorch.common`      : 공통 검증 / causal mask / 유사도 유틸리티
+- :mod:`clip_pytorch.common`      : 공통 검증 / 설정 / 시드 / checkpoint / 유사도 유틸리티
+- :mod:`clip_pytorch.cli`         : 노트북과 CLI 가 함께 쓰는 실행 진입점 (``python -m clip_pytorch.cli``)
 
 노트북(``CLIP.ipynb``, ``ResNet.ipynb``)은 얇은 데모로만 사용합니다.
 
@@ -21,6 +22,7 @@ from __future__ import annotations
 from .clip import CLIP, AttentionPool2d, ModifiedResNet, VisionTransformer
 from .common import (
     CheckpointError,
+    CheckpointLoadResult,
     ConfigError,
     InputError,
     build_causal_mask,
