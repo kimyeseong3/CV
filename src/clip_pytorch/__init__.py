@@ -123,8 +123,11 @@ __all__ = [
     # Common - checkpoint
     "CheckpointLoadResult",
     "ensure_checkpoint_path",
+    "load_checkpoint",
+    "load_checkpoint_payload",
     "load_model_state",
     "load_state_dict",
+    "save_checkpoint",
     "save_state_dict",
     # Common - tensor / device
     "ensure_floating_tensor",
