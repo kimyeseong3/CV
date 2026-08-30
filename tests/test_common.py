@@ -10,6 +10,8 @@ torch 비의존 로직을 그대로 검증할 수 있습니다.
 from __future__ import annotations
 
 import importlib.util
+import json
+import random
 import sys
 import tempfile
 import unittest
