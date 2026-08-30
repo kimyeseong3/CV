@@ -52,7 +52,10 @@ def _load(module_name: str) -> ModuleType:
 
 errors = _load("errors")
 validation = _load("validation")
+config = _load("config")
+seed = _load("seed")
 checkpoint = _load("checkpoint")
+io = _load("io")
 tensor_checks = _load("tensor_checks")
 
 
