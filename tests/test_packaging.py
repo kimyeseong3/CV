@@ -26,11 +26,13 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 LAYOUT: Dict[str, List[str]] = {
-    "": ["__init__.py"],
+    "": ["__init__.py", "cli.py"],
     "common": [
         "__init__.py",
         "errors.py",
         "validation.py",
+        "config.py",
+        "seed.py",
         "checkpoint.py",
         "tensor_checks.py",
         "masking.py",
