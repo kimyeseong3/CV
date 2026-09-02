@@ -108,6 +108,7 @@ SUBPACKAGE_EXPORTS: Dict[str, set] = {
         "load_checkpoint_payload",
         "load_model_state",
         "load_state_dict",
+        "save_checkpoint",
         "save_state_dict",
     },
 }
@@ -210,6 +211,57 @@ class PackageLayoutTests(unittest.TestCase):
         self.assertIn('package-dir = { "" = "src" }', content)
         self.assertIn('name = "clip-pytorch"', content)
         self.assertIn("torch", content)
+
+    def test_pyproject_exposes_cli_console_script(self) -> None:
+        content = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("[project.scripts]", content)
+        self.assertIn('clip-pytorch = "clip_pytorch.cli:main"', content)
+
+
+class SharedEntryPointTests(unittest.TestCase):
+    """노트북/CLI 가 함께 쓰는 스크립트 진입점 검증."""
+
+    def test_scripts_directory_is_parsable(self) -> None:
+        scripts = sorted((ROOT / "scripts").glob("*.py"))
+        self.assertTrue(scripts, "scripts/ 에 실행 스크립트가 없습니다.")
+        names = {path.name for path in scripts}
+        self.assertIn("run_experiments.py", names)
+        for path in scripts:
+            with self.subTest(script=path.name):
+                ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+    def test_scripts_bootstrap_src_path(self) -> None:
+        sources = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in (
+                ROOT / "scripts" / "run_experiments.py",
+                ROOT / "notebooks" / "run_smoke_demo.py",
+            )
+        }
+        for name, source in sources.items():
+            with self.subTest(script=name):
+                self.assertIn("sys.path", source)
+                self.assertIn("clip_pytorch", source)
+
+    def test_common_config_seed_io_modules_exist(self) -> None:
+        for name in ("config.py", "seed.py", "io.py"):
+            with self.subTest(module=name):
+                self.assertTrue((PACKAGE_DIR / "common" / name).is_file())
+        self.assertTrue((PACKAGE_DIR / "cli.py").is_file())
+
+    def test_common_exports_config_seed_io_symbols(self) -> None:
+        exported = set(_module_all(PACKAGE_DIR / "common" / "__init__.py"))
+        expected = {
+            "RunConfig",
+            "ensure_seed",
+            "normalize_device_spec",
+            "set_seed",
+            "seed_worker",
+            "CheckpointLoadResult",
+            "load_checkpoint",
+            "save_checkpoint",
+        }
+        self.assertFalse(expected - exported, f"missing exports: {sorted(expected - exported)}")
 
 
 class NotebookDemoTests(unittest.TestCase):
