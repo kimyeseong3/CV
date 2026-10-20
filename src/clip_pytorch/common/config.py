@@ -118,7 +118,9 @@ def _ensure_path(value: Any, *, name: str) -> Path:
     if not isinstance(value, (str, os.PathLike)):
         raise TypeError(f"{name} 는 str 또는 os.PathLike 여야 합니다. (got {describe(value)})")
     raw = os.fspath(value)
-    if not isinstance(raw, str) or not raw.strip():
+    if not isinstance(raw, str):
+        raise ConfigError(f"{name} 경로는 str 만 지원합니다. (got {describe(raw)})")
+    if not raw.strip():
         raise ConfigError(f"{name} 경로가 비어 있습니다. (got {value!r})")
     return Path(raw).expanduser()
 
