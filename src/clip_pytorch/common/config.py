@@ -122,6 +122,8 @@ def _ensure_path(value: Any, *, name: str) -> Path:
         raise ConfigError(f"{name} 경로는 str 만 지원합니다. (got {describe(raw)})")
     if not raw.strip():
         raise ConfigError(f"{name} 경로가 비어 있습니다. (got {value!r})")
+    if "\x00" in raw:
+        raise ConfigError(f"{name} 경로에는 NUL 문자(\\x00)가 포함될 수 없습니다.")
     return Path(raw).expanduser()
 
 
