@@ -223,7 +223,7 @@ class RunConfig:
         if not isinstance(mapping, Mapping):
             raise TypeError(f"mapping 은 dict 여야 합니다. (got {describe(mapping)})")
         known = {item.name for item in fields(cls)}
-        unknown = sorted(set(mapping) - known)
+        unknown = sorted(set(mapping) - known, key=repr)
         if unknown:
             raise ConfigError(f"알 수 없는 설정 필드입니다: {unknown}")
         return cls(**dict(mapping))
