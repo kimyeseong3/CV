@@ -63,6 +63,7 @@ def ensure_checkpoint_path(
     FileNotFoundError
         ``must_exist=True`` 인데 파일이 없는 경우.
     """
+    must_exist = ensure_bool("must_exist", must_exist)
     if not isinstance(path, (str, os.PathLike)):
         raise TypeError(
             f"{name} 경로는 str 또는 os.PathLike 여야 합니다. (got {describe(path)})"
