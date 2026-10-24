@@ -69,7 +69,9 @@ def ensure_checkpoint_path(
             f"{name} 경로는 str 또는 os.PathLike 여야 합니다. (got {describe(path)})"
         )
     raw = os.fspath(path)
-    if not isinstance(raw, str) or not raw.strip():
+    if not isinstance(raw, str):
+        raise CheckpointError(f"{name} 경로는 str 만 지원합니다. (got {describe(raw)})")
+    if not raw.strip():
         raise CheckpointError(f"{name} 경로가 비어 있습니다. (got {path!r})")
 
     resolved = Path(raw).expanduser()
