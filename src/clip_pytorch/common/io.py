@@ -30,6 +30,7 @@ from .checkpoint import (
 )
 from .config import normalize_device_spec
 from .errors import CheckpointError, describe
+from .tensor_checks import resolve_device
 from .validation import ensure_bool
 
 __all__ = [
