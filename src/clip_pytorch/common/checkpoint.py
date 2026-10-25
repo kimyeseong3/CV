@@ -73,6 +73,8 @@ def ensure_checkpoint_path(
         raise CheckpointError(f"{name} 경로는 str 만 지원합니다. (got {describe(raw)})")
     if not raw.strip():
         raise CheckpointError(f"{name} 경로가 비어 있습니다. (got {path!r})")
+    if "\x00" in raw:
+        raise CheckpointError(f"{name} 경로에는 NUL 문자(\\x00)가 포함될 수 없습니다.")
 
     resolved = Path(raw).expanduser()
     if resolved.exists() and resolved.is_dir():
