@@ -132,6 +132,8 @@ def load_checkpoint(
     strict = ensure_bool("strict", strict)
     if map_location is None:
         map_location = _map_location(device)
+    elif isinstance(map_location, str):
+        map_location = _map_location(map_location, name="map_location")
 
     source = ensure_checkpoint_path(path, name="checkpoint", must_exist=True)
     state, metadata = load_checkpoint_payload(source, map_location=map_location)
