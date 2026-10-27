@@ -79,7 +79,11 @@ class CheckpointLoadResult:
 def _map_location(device: Any, *, name: str = "device") -> Any:
     """device 지정값을 ``torch.load(map_location=...)`` 이 받는 값으로 변환한다."""
     if isinstance(device, str):
-        return normalize_device_spec(device, name=name)
+        normalized = normalize_device_spec(device, name=name)
+        if normalized == "auto":
+            # ``torch.load(map_location="auto")`` 는 해석하지 못하므로 실제 device 로 바꾼다.
+            return resolve_device(normalized, name=name)
+        return normalized
     if device is None:
         return None
     if hasattr(device, "type") and hasattr(device, "index"):  # torch.device duck typing
