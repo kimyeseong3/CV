@@ -23,7 +23,7 @@ def normalize_l2(x: torch.Tensor, *, dim: int = -1, eps: float = 1e-12) -> torch
     """
     eps = ensure_real_number("eps", eps, minimum=0.0)
     if eps == 0.0:
-        raise ValueError(f"eps 는 0 보다 커야 합니다. (got {eps})")
+        raise ConfigError(f"eps 는 0 보다 커야 합니다. (got {eps})")
     ensure_floating_tensor("x", x)
     return x / x.norm(dim=dim, keepdim=True).clamp_min(eps)
 
