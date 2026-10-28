@@ -9,7 +9,7 @@ from typing import Optional
 
 import torch
 
-from .errors import InputError
+from .errors import ConfigError, InputError
 from .tensor_checks import ensure_floating_tensor
 from .validation import ensure_real_number
 
