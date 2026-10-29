@@ -161,6 +161,12 @@ def resolve_device(spec: Any = None, *, name: str = "device") -> Any:
 def _validate_available(device: Any, *, name: str, spec: Any) -> Any:
     """해석된 device 를 실제로 사용할 수 있는지 확인한다."""
     torch = _torch()
+    if device.type == "mps":
+        mps_backend = getattr(getattr(torch, "backends", None), "mps", None)
+        is_available = getattr(mps_backend, "is_available", None)
+        if not callable(is_available) or not is_available():
+            raise ConfigError(f"{name}={spec!r} 이지만 MPS 를 사용할 수 없습니다.")
+        return device
     if device.type != "cuda":
         return device
     if not torch.cuda.is_available():
