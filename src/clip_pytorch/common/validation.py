@@ -118,10 +118,20 @@ def ensure_choice(name: str, value: Any, choices: Sequence[str]) -> str:
 
 
 def ensure_divisible(name: str, value: int, divisor_name: str, divisor: int) -> None:
-    """``value`` 가 ``divisor`` 로 나누어 떨어지는지 확인한다."""
-    if divisor == 0:
-        raise ConfigError(f"{divisor_name} 는 0 일 수 없습니다.")
-    if value % divisor != 0:
+    """``value`` 가 ``divisor`` 로 나누어 떨어지는지 확인한다.
+
+    ``value`` 는 0 이상, ``divisor`` 는 1 이상의 정수여야 한다.
+
+    Raises
+    ------
+    TypeError
+        ``value``/``divisor`` 가 정수(``bool`` 제외)가 아닌 경우.
+    ValueError
+        범위가 잘못되었거나 나누어 떨어지지 않는 경우 (:class:`ConfigError`).
+    """
+    checked_value = ensure_positive_int(name, value, minimum=0)
+    checked_divisor = ensure_positive_int(divisor_name, divisor, minimum=1)
+    if checked_value % checked_divisor != 0:
         raise ConfigError(
             f"{name}({value}) 은 {divisor_name}({divisor}) 로 나누어 떨어져야 합니다."
         )
