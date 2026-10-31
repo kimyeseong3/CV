@@ -133,7 +133,7 @@ def ensure_divisible(name: str, value: int, divisor_name: str, divisor: int) -> 
     checked_divisor = ensure_positive_int(divisor_name, divisor, minimum=1)
     if checked_value % checked_divisor != 0:
         raise ConfigError(
-            f"{name}({value}) 은 {divisor_name}({divisor}) 로 나누어 떨어져야 합니다."
+            f"{name}({checked_value}) 은 {divisor_name}({checked_divisor}) 로 나누어 떨어져야 합니다."
         )
 
 
