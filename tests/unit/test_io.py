@@ -199,3 +199,92 @@ class CheckpointMaintenanceTests(unittest.TestCase):
                 message = str(ctx.exception)
                 self.assertIn("strict", message)
                 self.assertIn("bool", message)
+
+    def test_load_checkpoint_rejects_invalid_device_specs(self) -> None:
+        module = self._DummyModule()
+        path = self.tmpdir / "model.pt"
+        for spec in ("", "   ", "tpu", "cuda:x", "gpu:0"):
+            with self.subTest(spec=spec):
+                with self.assertRaises(errors.ConfigError) as ctx:
+                    io.load_checkpoint(module, path, device=spec)
+                self.assertIn("device", str(ctx.exception))
+        for spec in (0, 1.5, ["cpu"], {"type": "cpu"}):
+            with self.subTest(spec=spec):
+                with self.assertRaises(TypeError) as ctx:
+                    io.load_checkpoint(module, path, device=spec)
+                self.assertIn("device", str(ctx.exception))
+
+    def test_load_checkpoint_validates_map_location_strings(self) -> None:
+        module = self._DummyModule()
+        path = self.tmpdir / "model.pt"
+        with self.assertRaises(errors.ConfigError) as ctx:
+            io.load_checkpoint(module, path, map_location="tpu")
+        message = str(ctx.exception)
+        self.assertIn("map_location", message)
+        self.assertIn("tpu", message)
+
+    def test_load_checkpoint_validates_path_before_loading(self) -> None:
+        module = self._DummyModule()
+        with self.assertRaises(errors.CheckpointError):
+            io.load_checkpoint(module, "   ")
+        with self.assertRaises(errors.CheckpointError):
+            io.load_checkpoint(module, "bad\x00path.pt")
+        with self.assertRaises(errors.CheckpointError):
+            io.load_checkpoint(module, self.tmpdir)  # 디렉터리
+        with self.assertRaises(TypeError):
+            io.load_checkpoint(module, 123)  # type: ignore[arg-type]
+
+    def test_load_checkpoint_missing_file_raises_file_not_found(self) -> None:
+        missing = self.tmpdir / "missing.pt"
+        with self.assertRaises(FileNotFoundError) as ctx:
+            io.load_checkpoint(self._DummyModule(), missing)
+        self.assertIn("missing.pt", str(ctx.exception))
+
+    def test_map_location_normalization_and_type_errors(self) -> None:
+        self.assertIsNone(io._map_location(None))
+        self.assertEqual(io._map_location("cpu"), "cpu")
+        self.assertEqual(io._map_location("  CPU  "), "cpu")
+        self.assertEqual(io._map_location("CUDA:00"), "cuda:0")
+        self.assertEqual(io._map_location("mps"), "mps")
+        device = self._FakeDevice()
+        self.assertIs(io._map_location(device), device)
+
+        for spec in ("", "   ", "tpu", "cuda:", "cuda:x", "gpu:0"):
+            with self.subTest(spec=spec):
+                with self.assertRaises(errors.ConfigError) as ctx:
+                    io._map_location(spec)
+                self.assertIn("device", str(ctx.exception))
+        with self.assertRaises(errors.ConfigError) as custom_ctx:
+            io._map_location("tpu", name="map_location")
+        self.assertIn("map_location", str(custom_ctx.exception))
+
+        for spec in (0, 1.5, ["cpu"], {"type": "cpu"}, object()):
+            with self.subTest(spec=spec):
+                with self.assertRaises(TypeError) as ctx:
+                    io._map_location(spec)
+                message = str(ctx.exception)
+                self.assertIn("device", message)
+                self.assertIn("str 또는 torch.device", message)
+
+    def test_save_checkpoint_target_type_validation(self) -> None:
+        for target in (123, None, "state", [("a", 1)], object(), 1.5):
+            with self.subTest(target=target):
+                with self.assertRaises(TypeError) as ctx:
+                    io.save_checkpoint(target, self.tmpdir / "model.pt")
+                message = str(ctx.exception)
+                self.assertIn("target", message)
+                self.assertIn("nn.Module 또는 state_dict", message)
+
+    def test_save_checkpoint_rejects_module_returning_non_mapping(self) -> None:
+        with self.assertRaises(errors.CheckpointError) as ctx:
+            io.save_checkpoint(self._BadStateDictModule(), self.tmpdir / "model.pt")
+        message = str(ctx.exception)
+        self.assertIn("module.state_dict()", message)
+        self.assertIn("dict(str -> Tensor)", message)
+
+    def test_checkpoint_load_result_defaults_and_serialization(self) -> None:
+        first = io.CheckpointLoadResult(path=Path("a.pt"))
+        second = io.CheckpointLoadResult(path=Path("b.pt"))
+        first.metadata["epoch"] = 1
+        self.assertEqual(dict(second.metadata), {})
+        self.assertTrue(first.is_exact_match)
