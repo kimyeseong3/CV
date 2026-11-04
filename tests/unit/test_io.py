@@ -288,3 +288,107 @@ class CheckpointMaintenanceTests(unittest.TestCase):
         first.metadata["epoch"] = 1
         self.assertEqual(dict(second.metadata), {})
         self.assertTrue(first.is_exact_match)
+
+        result = io.CheckpointLoadResult(
+            path=Path("m.pt"),
+            metadata={"epoch": 2, "note": "ok"},
+            missing_keys=("weight",),
+            unexpected_keys=("extra",),
+        )
+        self.assertFalse(result.is_exact_match)
+        payload = result.to_dict()
+        self.assertEqual(payload["path"], "m.pt")
+        self.assertEqual(payload["missing_keys"], ["weight"])
+        self.assertEqual(payload["unexpected_keys"], ["extra"])
+        payload["metadata"]["epoch"] = 99
+        self.assertEqual(result.metadata["epoch"], 2)
+        self.assertEqual(json.loads(json.dumps(result.to_dict()))["metadata"]["epoch"], 2)
+
+    @unittest.skipIf(HAS_TORCH, "torch 미설치 환경 전용 오류 경로")
+    def test_torch_dependent_functions_report_missing_torch(self) -> None:
+        path = self.tmpdir / "model.pt"
+        with self.assertRaises(ImportError) as save_ctx:
+            checkpoint.save_state_dict(path, {"w": 1})
+        self.assertIn("torch", str(save_ctx.exception))
+
+        with self.assertRaises(ImportError) as load_ctx:
+            checkpoint.load_state_dict(path)
+        self.assertIn("torch", str(load_ctx.exception))
+
+        with self.assertRaises(ImportError) as io_ctx:
+            io.load_checkpoint(self._DummyModule(), path)
+        self.assertIn("torch", str(io_ctx.exception))
+
+        with self.assertRaises(ImportError) as auto_ctx:
+            io._map_location("auto")
+        self.assertIn("torch", str(auto_ctx.exception))
+
+
+@requires_torch
+class CheckpointTorchEdgeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmpdir = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_map_location_auto_resolves_to_real_device(self) -> None:
+        expected = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.assertEqual(io._map_location("auto"), expected)
+        self.assertEqual(io._map_location(" AUTO "), expected)
+
+    def test_load_missing_checkpoint_raises_file_not_found(self) -> None:
+        missing = self.tmpdir / "missing.pt"
+        with self.assertRaises(FileNotFoundError) as ctx:
+            io.load_checkpoint(torch.nn.Linear(2, 2), missing)
+        self.assertIn("missing.pt", str(ctx.exception))
+
+    def test_load_corrupt_checkpoint_wrapped_as_checkpoint_error(self) -> None:
+        path = self.tmpdir / "corrupt.pt"
+        path.write_bytes(b"this is not a torch checkpoint")
+        with self.assertRaises(errors.CheckpointError) as ctx:
+            checkpoint.load_checkpoint_payload(path)
+        message = str(ctx.exception)
+        self.assertIn("checkpoint", message)
+        self.assertIn("읽지 못했습니다", message)
+        self.assertIn(str(path.resolve()), message)
+
+    def test_load_checkpoint_payload_structure_errors(self) -> None:
+        path = self.tmpdir / "payload.pt"
+
+        torch.save({"state_dict": [1, 2]}, path)
+        with self.assertRaises(errors.CheckpointError) as list_ctx:
+            checkpoint.load_checkpoint_payload(path)
+        self.assertIn("dict(str -> Tensor)", str(list_ctx.exception))
+
+        torch.save({"state_dict": {"w": [1.0, 2.0]}}, path)
+        with self.assertRaises(errors.CheckpointError) as value_ctx:
+            checkpoint.load_state_dict(path)
+        message = str(value_ctx.exception)
+        self.assertIn("'w'", message)
+        self.assertIn("Tensor", message)
+
+        torch.save({"state_dict": {}}, path)
+        with self.assertRaises(errors.CheckpointError) as empty_ctx:
+            checkpoint.load_state_dict(path)
+        self.assertIn("비어", str(empty_ctx.exception))
+
+        torch.save({"state_dict": {"w": torch.zeros(1)}, "metadata": [1]}, path)
+        with self.assertRaises(errors.CheckpointError) as meta_ctx:
+            checkpoint.load_checkpoint_payload(path)
+        message = str(meta_ctx.exception)
+        self.assertIn("metadata", message)
+        self.assertIn("dict", message)
+
+        torch.save([1, 2, 3], path)
+        with self.assertRaises(errors.CheckpointError):
+            checkpoint.load_state_dict(path)
+
+    def test_raw_state_dict_payload_is_supported(self) -> None:
+        path = self.tmpdir / "raw.pt"
+        torch.save({"w": torch.arange(3.0)}, path)
+        state, metadata = checkpoint.load_checkpoint_payload(path)
+        self.assertEqual(dict(metadata), {})
+        self.assertEqual(set(state), {"w"})
+
