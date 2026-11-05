@@ -392,3 +392,103 @@ class CheckpointTorchEdgeTests(unittest.TestCase):
         self.assertEqual(dict(metadata), {})
         self.assertEqual(set(state), {"w"})
 
+    def test_save_state_dict_structure_errors(self) -> None:
+        path = self.tmpdir / "out.pt"
+        with self.assertRaises(errors.CheckpointError) as non_mapping:
+            checkpoint.save_state_dict(path, [1, 2])  # type: ignore[arg-type]
+        self.assertIn("dict(str -> Tensor)", str(non_mapping.exception))
+
+        with self.assertRaises(errors.CheckpointError) as non_str_key:
+            checkpoint.save_state_dict(path, {1: torch.zeros(1)})  # type: ignore[dict-item]
+        message = str(non_str_key.exception)
+        self.assertIn("key", message)
+        self.assertIn("문자열", message)
+
+        with self.assertRaises(errors.CheckpointError) as non_tensor:
+            checkpoint.save_state_dict(path, {"w": 1.0})  # type: ignore[dict-item]
+        message = str(non_tensor.exception)
+        self.assertIn("'w'", message)
+        self.assertIn("Tensor", message)
+
+        with self.assertRaises(errors.CheckpointError) as empty:
+            checkpoint.save_state_dict(path, {})
+        self.assertIn("비어", str(empty.exception))
+
+        with self.assertRaises(errors.CheckpointError) as meta_type:
+            checkpoint.save_state_dict(path, {"w": torch.zeros(1)}, metadata=[1])  # type: ignore[arg-type]
+        self.assertIn("metadata", str(meta_type.exception))
+
+        with self.assertRaises(errors.CheckpointError) as meta_key:
+            checkpoint.save_state_dict(path, {"w": torch.zeros(1)}, metadata={1: "x"})  # type: ignore[dict-item]
+        message = str(meta_key.exception)
+        self.assertIn("metadata", message)
+        self.assertIn("key", message)
+
+    def test_save_state_dict_path_errors(self) -> None:
+        with self.assertRaises(errors.CheckpointError):
+            checkpoint.save_state_dict("   ", {"w": torch.zeros(1)})
+        with self.assertRaises(errors.CheckpointError):
+            checkpoint.save_state_dict(self.tmpdir, {"w": torch.zeros(1)})
+        with self.assertRaises(TypeError):
+            checkpoint.save_state_dict(123, {"w": torch.zeros(1)})  # type: ignore[arg-type]
+
+    def test_load_checkpoint_with_auto_device_and_map_location(self) -> None:
+        model = torch.nn.Linear(3, 2)
+        path = io.save_checkpoint(model, self.tmpdir / "nested" / "linear.pt", metadata={"epoch": 4})
+
+        reloaded = torch.nn.Linear(3, 2)
+        with torch.no_grad():
+            reloaded.weight.zero_()
+            reloaded.bias.zero_()
+        result = io.load_checkpoint(reloaded, path, device="auto")
+        self.assertTrue(result.is_exact_match)
+        self.assertEqual(result.metadata["epoch"], 4)
+        with torch.no_grad():
+            self.assertTrue(torch.equal(model.weight, reloaded.weight))
+
+        other = torch.nn.Linear(3, 2)
+        result_mapped = io.load_checkpoint(other, path, map_location=" CPU ")
+        self.assertTrue(result_mapped.is_exact_match)
+
+    def test_load_checkpoint_strict_and_non_strict_mismatch(self) -> None:
+        state = {"a.weight": torch.ones(2, 2), "a.bias": torch.zeros(2)}
+        path = io.save_checkpoint(state, self.tmpdir / "prefixed.pt")
+
+        with self.assertRaises(RuntimeError):
+            io.load_checkpoint(torch.nn.Linear(2, 2), path, strict=True)
+
+        result = io.load_checkpoint(torch.nn.Linear(2, 2), path, strict=False)
+        self.assertFalse(result.is_exact_match)
+        self.assertEqual(set(result.missing_keys), {"weight", "bias"})
+        self.assertEqual(set(result.unexpected_keys), {"a.weight", "a.bias"})
+
+    def test_save_checkpoint_module_and_invalid_arguments(self) -> None:
+        model = torch.nn.Linear(2, 2)
+        path = io.save_checkpoint(model, self.tmpdir / "m.pt")
+        self.assertTrue(path.is_file())
+
+        class BadModule:
+            def state_dict(self):
+                return [1, 2]
+
+        with self.assertRaises(errors.CheckpointError):
+            io.save_checkpoint(BadModule(), self.tmpdir / "bad.pt")
+        with self.assertRaises(TypeError):
+            io.save_checkpoint(123, self.tmpdir / "bad.pt")
+
+    def test_load_checkpoint_rejects_bad_device_before_touching_file(self) -> None:
+        path = self.tmpdir / "m.pt"
+        torch.save({"w": torch.zeros(1)}, path)
+        module = torch.nn.Linear(1, 1)
+        with self.assertRaises(errors.ConfigError) as device_ctx:
+            io.load_checkpoint(module, path, device="tpu")
+        self.assertIn("device", str(device_ctx.exception))
+        with self.assertRaises(errors.ConfigError) as map_ctx:
+            io.load_checkpoint(module, path, map_location="not-a-device")
+        self.assertIn("map_location", str(map_ctx.exception))
+        with self.assertRaises(TypeError):
+            io.load_checkpoint(module, path, device=1)  # type: ignore[arg-type]
+
+
+if __name__ == "__main__":
+    unittest.main()
