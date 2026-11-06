@@ -80,3 +80,85 @@ class EnsurePositiveIntEdgeTests(unittest.TestCase):
                 self.assertIn("정수", message)
                 self.assertIn(type(value).__name__, message)
 
+    def test_bool_is_not_treated_as_int(self) -> None:
+        with self.assertRaises(TypeError) as ctx:
+            validation.ensure_positive_int("n", True)
+        self.assertIn("got bool: True", str(ctx.exception))
+
+
+class EnsurePositiveEvenEdgeTests(unittest.TestCase):
+    def test_accepts_positive_even_values(self) -> None:
+        self.assertEqual(validation.ensure_positive_even("width", 2), 2)
+        self.assertEqual(validation.ensure_positive_even("width", 4), 4)
+        self.assertEqual(validation.ensure_positive_even("width", 100), 100)
+
+    def test_rejects_odd_values_with_message(self) -> None:
+        with self.assertRaises(errors.ConfigError) as ctx:
+            validation.ensure_positive_even("width", 3)
+        message = str(ctx.exception)
+        self.assertIn("width", message)
+        self.assertIn("짝수", message)
+        self.assertIn("3", message)
+
+    def test_rejects_values_below_minimum(self) -> None:
+        for value, minimum in ((0, 2), (1, 2), (2, 3), (-2, 2)):
+            with self.subTest(value=value, minimum=minimum):
+                with self.assertRaises(errors.ConfigError):
+                    validation.ensure_positive_even("width", value, minimum=minimum)
+
+    def test_rejects_non_integer_types(self) -> None:
+        for value in (2.0, "4", None, True, [2]):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    validation.ensure_positive_even("width", value)
+
+
+class EnsureBoolEdgeTests(unittest.TestCase):
+    def test_accepts_only_bool(self) -> None:
+        self.assertIs(validation.ensure_bool("flag", True), True)
+        self.assertIs(validation.ensure_bool("flag", False), False)
+
+    def test_rejects_truthy_lookalikes(self) -> None:
+        for value in (1, 0, "true", "False", None, [True], {"flag": True}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError) as ctx:
+                    validation.ensure_bool("flag", value)
+                message = str(ctx.exception)
+                self.assertIn("flag", message)
+                self.assertIn("bool", message)
+                self.assertIn(type(value).__name__, message)
+
+
+class EnsureRealNumberEdgeTests(unittest.TestCase):
+    def test_accepts_int_and_real_numbers_as_float(self) -> None:
+        self.assertEqual(validation.ensure_real_number("eps", 1), 1.0)
+        self.assertIsInstance(validation.ensure_real_number("eps", 1), float)
+        fraction = validation.ensure_real_number("ratio", Fraction(1, 2))
+        self.assertEqual(fraction, 0.5)
+        self.assertIsInstance(fraction, float)
+
+    def test_bounds_are_inclusive(self) -> None:
+        self.assertEqual(validation.ensure_real_number("p", 0, minimum=0), 0.0)
+        self.assertEqual(validation.ensure_real_number("p", 5, minimum=0, maximum=5), 5.0)
+        self.assertEqual(validation.ensure_real_number("p", 0.5, minimum=0.5, maximum=0.5), 0.5)
+
+    def test_rejects_values_outside_bounds_with_context(self) -> None:
+        with self.assertRaises(errors.ConfigError) as low:
+            validation.ensure_real_number("eps", -0.1, minimum=0.0)
+        self.assertIn("eps", str(low.exception))
+        self.assertIn("0.0", str(low.exception))
+        self.assertIn("-0.1", str(low.exception))
+
+        with self.assertRaises(errors.ConfigError) as high:
+            validation.ensure_real_number("p", 1.0001, maximum=1.0)
+        self.assertIn("p", str(high.exception))
+        self.assertIn("1.0", str(high.exception))
+        self.assertIn("1.0001", str(high.exception))
+
+    def test_rejects_non_finite_values(self) -> None:
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(errors.ConfigError) as ctx:
+                    validation.ensure_real_number("eps", value)
+                self.assertIn("eps", str(ctx.exception))
+                self.assertIn("유한", str(ctx.exception))
