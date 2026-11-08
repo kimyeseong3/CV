@@ -162,3 +162,86 @@ class EnsureRealNumberEdgeTests(unittest.TestCase):
                     validation.ensure_real_number("eps", value)
                 self.assertIn("eps", str(ctx.exception))
                 self.assertIn("유한", str(ctx.exception))
+
+    def test_rejects_non_real_types(self) -> None:
+        for value in (True, False, "1.0", None, [1.0], 1 + 2j):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError) as ctx:
+                    validation.ensure_real_number("eps", value)
+                message = str(ctx.exception)
+                self.assertIn("eps", message)
+                self.assertIn("실수", message)
+                self.assertIn(type(value).__name__, message)
+
+
+class EnsureChoiceEdgeTests(unittest.TestCase):
+    def test_accepts_any_listed_choice(self) -> None:
+        self.assertEqual(validation.ensure_choice("mode", "cpu", ("cpu", "cuda")), "cpu")
+        self.assertEqual(validation.ensure_choice("mode", "cuda", ["cpu", "cuda"]), "cuda")
+
+    def test_rejects_unknown_choice_and_lists_options(self) -> None:
+        with self.assertRaises(errors.ConfigError) as ctx:
+            validation.ensure_choice("mode", "tpu", ("cpu", "cuda"))
+        message = str(ctx.exception)
+        self.assertIn("mode", message)
+        self.assertIn("tpu", message)
+        self.assertIn("cpu", message)
+        self.assertIn("cuda", message)
+
+    def test_empty_choices_rejects_everything(self) -> None:
+        with self.assertRaises(errors.ConfigError):
+            validation.ensure_choice("mode", "cpu", ())
+
+    def test_rejects_non_string_values(self) -> None:
+        for value in (None, 1, ["cpu"], True):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError) as ctx:
+                    validation.ensure_choice("mode", value, ("cpu", "cuda"))
+                self.assertIn("mode", str(ctx.exception))
+                self.assertIn("문자열", str(ctx.exception))
+
+
+class EnsureDivisibleEdgeTests(unittest.TestCase):
+    def test_accepts_divisible_values_including_zero(self) -> None:
+        validation.ensure_divisible("a", 16, "b", 4)
+        validation.ensure_divisible("a", 0, "b", 3)
+        validation.ensure_divisible("a", 0, "b", 1)
+        validation.ensure_divisible("a", 12, "b", 1)
+
+    def test_rejects_non_divisible_value_with_both_names(self) -> None:
+        with self.assertRaises(errors.ConfigError) as ctx:
+            validation.ensure_divisible("a", 16, "b", 5)
+        message = str(ctx.exception)
+        self.assertIn("a(16)", message)
+        self.assertIn("b(5)", message)
+        self.assertIn("나누어", message)
+
+    def test_rejects_zero_and_negative_divisor(self) -> None:
+        for divisor in (0, -1, -4):
+            with self.subTest(divisor=divisor):
+                with self.assertRaises(errors.ConfigError) as ctx:
+                    validation.ensure_divisible("a", 16, "b", divisor)
+                message = str(ctx.exception)
+                self.assertIn("b", message)
+                self.assertIn(str(divisor), message)
+                self.assertIn("1 이상", message)
+
+    def test_rejects_negative_value(self) -> None:
+        with self.assertRaises(errors.ConfigError) as ctx:
+            validation.ensure_divisible("a", -4, "b", 4)
+        message = str(ctx.exception)
+        self.assertIn("a", message)
+        self.assertIn("-4", message)
+        self.assertIn("0 이상", message)
+
+    def test_rejects_non_integer_value_or_divisor(self) -> None:
+        for value in (16.0, "16", None, True):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError) as ctx:
+                    validation.ensure_divisible("a", value, "b", 4)
+                self.assertIn("a", str(ctx.exception))
+        for divisor in (4.0, "4", None, False):
+            with self.subTest(divisor=divisor):
+                with self.assertRaises(TypeError) as ctx:
+                    validation.ensure_divisible("a", 16, "b", divisor)
+                self.assertIn("b", str(ctx.exception))
