@@ -245,3 +245,83 @@ class EnsureDivisibleEdgeTests(unittest.TestCase):
                 with self.assertRaises(TypeError) as ctx:
                     validation.ensure_divisible("a", 16, "b", divisor)
                 self.assertIn("b", str(ctx.exception))
+
+
+class EnsureStageSizesEdgeTests(unittest.TestCase):
+    def test_accepts_any_iterable_of_sizes(self) -> None:
+        self.assertEqual(validation.ensure_stage_sizes([1, 2, 3, 4]), (1, 2, 3, 4))
+        self.assertEqual(validation.ensure_stage_sizes((1, 1, 1, 1)), (1, 1, 1, 1))
+        self.assertEqual(validation.ensure_stage_sizes(range(1, 5)), (1, 2, 3, 4))
+        generator = (size for size in (2, 2, 2, 2))
+        self.assertEqual(validation.ensure_stage_sizes(generator), (2, 2, 2, 2))
+
+    def test_rejects_empty_and_wrong_stage_counts(self) -> None:
+        for layers in ([], [1], [1, 2, 3], [1, 2, 3, 4, 5]):
+            with self.subTest(layers=layers):
+                with self.assertRaises(errors.ConfigError) as ctx:
+                    validation.ensure_stage_sizes(layers)
+                message = str(ctx.exception)
+                self.assertIn("layers", message)
+                self.assertIn("4개", message)
+                self.assertIn(repr(layers), message)
+
+    def test_rejects_non_positive_or_negative_sizes_with_index(self) -> None:
+        with self.assertRaises(errors.ConfigError) as zero_ctx:
+            validation.ensure_stage_sizes([1, 0, 1, 1])
+        self.assertIn("layers[1]", str(zero_ctx.exception))
+
+        with self.assertRaises(errors.ConfigError) as neg_ctx:
+            validation.ensure_stage_sizes([1, 2, -1, 1])
+        message = str(neg_ctx.exception)
+        self.assertIn("layers[2]", message)
+        self.assertIn("-1", message)
+
+    def test_rejects_non_integer_elements_and_bool(self) -> None:
+        for element in ("x", 1.5, None, True, [1]):
+            with self.subTest(element=element):
+                with self.assertRaises(TypeError) as ctx:
+                    validation.ensure_stage_sizes([1, element, 1, 1])
+                message = str(ctx.exception)
+                self.assertIn("layers", message)
+                self.assertIn("layers[1]", message)
+
+    def test_rejects_non_iterable_or_string_sequence(self) -> None:
+        for value in (5, "1234", b"1234", None):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError) as ctx:
+                    validation.ensure_stage_sizes(value)
+                self.assertIn("layers", str(ctx.exception))
+                self.assertIn("시퀀스", str(ctx.exception))
+
+    def test_custom_name_and_stage_count_are_used_in_messages(self) -> None:
+        self.assertEqual(
+            validation.ensure_stage_sizes([1, 2, 3], stages=3, name="blocks"),
+            (1, 2, 3),
+        )
+        with self.assertRaises(errors.ConfigError) as ctx:
+            validation.ensure_stage_sizes([1, 2], stages=3, name="blocks")
+        message = str(ctx.exception)
+        self.assertIn("blocks", message)
+        self.assertIn("3개", message)
+
+
+class EnsureNdimEdgeTests(unittest.TestCase):
+    def test_accepts_matching_dimensions_including_scalar(self) -> None:
+        validation.ensure_ndim("입력", (2, 3, 4, 4), 4)
+        validation.ensure_ndim("입력", (4,), 1)
+        validation.ensure_ndim("입력", (), 0)
+
+    def test_rejects_mismatched_dimension_with_shape_in_message(self) -> None:
+        with self.assertRaises(errors.InputError) as ctx:
+            validation.ensure_ndim("입력", (2, 3, 4), 4)
+        message = str(ctx.exception)
+        self.assertIn("입력", message)
+        self.assertIn("4차원", message)
+        self.assertIn("(2, 3, 4)", message)
+
+        with self.assertRaises(errors.InputError):
+            validation.ensure_ndim("입력", (1,), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
