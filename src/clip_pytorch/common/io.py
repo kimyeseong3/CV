@@ -135,8 +135,10 @@ def load_checkpoint(
     elif isinstance(map_location, str):
         map_location = _map_location(map_location, name="map_location")
 
+    # torch 가 없는 환경에서도 경로 오류보다 ImportError 가 먼저 드러나도록
+    # payload 를 읽은 뒤(내부에서 경로 검증 포함) 실제 경로를 확정한다.
+    state, metadata = load_checkpoint_payload(path, map_location=map_location)
     source = ensure_checkpoint_path(path, name="checkpoint", must_exist=True)
-    state, metadata = load_checkpoint_payload(source, map_location=map_location)
 
     outcome = module.load_state_dict(state, strict=strict)
     missing = tuple(getattr(outcome, "missing_keys", ()) or ())

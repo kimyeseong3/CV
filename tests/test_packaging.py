@@ -318,6 +318,68 @@ class NotebookDemoTests(unittest.TestCase):
                     ast.parse(source)
 
 
+class DocumentationTests(unittest.TestCase):
+    """README/컴포넌트 문서의 존재, 경로, 링크 일관성 검증."""
+
+    DOCS = (
+        "README.md",
+        "docs/usage.md",
+        "ResNet_README.md",
+        "Transformer_README.md",
+        "notebooks/README.md",
+    )
+    LEGACY_PATHS = (
+        "clip_pytorch/resnet.py",
+        "clip_pytorch/transformer.py",
+        "clip_pytorch/clip.py",
+        "clip_pytorch/modified_resnet.py",
+        "clip_pytorch/vision_transformer.py",
+    )
+
+    def test_docs_exist_and_are_not_empty(self) -> None:
+        for name in self.DOCS:
+            with self.subTest(document=name):
+                path = ROOT / name
+                self.assertTrue(path.is_file(), f"문서가 없습니다: {name}")
+                self.assertTrue(
+                    path.read_text(encoding="utf-8").strip(), f"문서가 비어 있습니다: {name}"
+                )
+
+    def test_readme_covers_core_sections(self) -> None:
+        content = (ROOT / "README.md").read_text(encoding="utf-8")
+        for heading in ("저장소 구조", "설치", "빠른 시작", "CLI 사용법", "Notebook", "에러 처리", "테스트"):
+            with self.subTest(heading=heading):
+                self.assertIn(heading, content, f"README 에 '{heading}' 안내가 없습니다.")
+
+    def test_component_docs_reference_new_module_paths(self) -> None:
+        expected = {
+            "ResNet_README.md": "src/clip_pytorch/resnet/blocks.py",
+            "Transformer_README.md": "src/clip_pytorch/transformer/block.py",
+            "docs/usage.md": "clip_pytorch.common",
+        }
+        for name, needle in expected.items():
+            with self.subTest(document=name):
+                content = (ROOT / name).read_text(encoding="utf-8")
+                self.assertIn(needle, content)
+                for legacy in self.LEGACY_PATHS:
+                    self.assertNotIn(legacy, content, f"{name} 에 레거시 경로가 남아 있습니다: {legacy}")
+
+    def test_markdown_relative_links_resolve(self) -> None:
+        pattern = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+        for name in self.DOCS:
+            content = (ROOT / name).read_text(encoding="utf-8")
+            base = (ROOT / name).parent
+            for raw_target in pattern.findall(content):
+                target = raw_target.strip().split("#", 1)[0]
+                if not target or target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                with self.subTest(document=name, link=raw_target):
+                    self.assertTrue(
+                        (base / target).exists(),
+                        f"{name} 의 링크 대상이 없습니다: {raw_target}",
+                    )
+
+
 class ImportTests(unittest.TestCase):
     def test_package_imports_when_torch_available(self) -> None:
         try:

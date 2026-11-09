@@ -5,6 +5,32 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) 를 따르며,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/) 을 기준으로 합니다.
 
+## [Unreleased] - 2026-12-08
+
+### Added
+
+- `docs/usage.md`: CLI 서브커맨드(`info`/`smoke`/`train`), `RunConfig` 필드, 시드/device 설정,
+  checkpoint 형식과 저장/불러오기, 입력 검증 규약, 트러블슈팅, 테스트 실행 방법 상세 안내
+- `tests/test_packaging.py` `DocumentationTests`: README/컴포넌트 문서 존재, 필수 섹션,
+  새 모듈 경로 참조, 레거시 경로 잔존 여부, 상대 마크다운 링크 유효성 검증
+
+### Changed
+
+- `README.md` 전면 개편: 최신 저장소 구조(`cli.py`, `common/*`, `scripts/`, `docs/`, `tests/unit/`),
+  설치/빠른 시작, CLI 사용법, Notebook/데모 실행, ResNet/CLIP/Transformer 예제,
+  공통 유틸리티, 에러 처리 표, 테스트 명령, 문서 링크 정리
+- `ResNet_README.md`: 실제 구현 위치(`clip_pytorch/resnet/blocks.py`, `model.py`, `factory.py`)와
+  `BasicBlock`/`Bottleneck`/`build_downsample`/`ResNet._make_layer` 코드, 팩토리 예제,
+  입력 검증/에러 처리, 테스트 명령으로 갱신
+- `Transformer_README.md`: CLIP text encoder 기준 `clip_pytorch/transformer/` 모듈 경로,
+  `LayerNorm`/`QuickGELU`/`ResidualAttentionBlock`/`Transformer` 예제, causal mask 사용법,
+  입력 검증/에러 처리, 테스트 명령으로 갱신
+
+### Fixed
+
+- `clip_pytorch.common.io.load_checkpoint` 가 torch 미설치 환경에서도 경로 존재 여부를 먼저 확인해
+  `FileNotFoundError` 를 던지던 문제 수정 (이제 torch 의존 payload 로딩 시점에 `ImportError` 가 먼저 드러남)
+
 ## [0.2.0] - 2026-06-04
 
 ### Added
