@@ -1,27 +1,44 @@
 # cv — CLIP / ResNet / Transformer 직접 구현
 
 논문을 읽고 PyTorch 로 직접 구현하면서 정리한 저장소입니다.
-노트북은 얇은 실행 예제(thin demo)로만 쓰고, 실제 모델 코드는 `src/clip_pytorch/` 패키지에 모여 있습니다.
+노트북(`ResNet.ipynb`, `CLIP.ipynb`)은 **얇은 데모(thin demo)** 로만 사용하고,
+실제 모델/유틸리티 코드는 `src/clip_pytorch/` 패키지에 모여 있습니다.
 
 - CLIP 논문: <https://arxiv.org/abs/2103.00020>
 - ResNet 논문: <https://arxiv.org/abs/1512.03385>
 - Transformer 논문: <https://arxiv.org/abs/1706.03762>
 
+## 목차
+
+- [저장소 구조](#저장소-구조)
+- [패키지 구성](#패키지-구성)
+- [설치](#설치)
+- [빠른 시작](#빠른-시작)
+- [CLI 사용법](#cli-사용법)
+- [Notebook / 데모 실행](#notebook--데모-실행)
+- [모델 사용법](#모델-사용법)
+- [공통 유틸리티](#공통-유틸리티)
+- [에러 처리](#에러-처리)
+- [테스트](#테스트)
+- [문서](#문서)
+
 ## 저장소 구조
 
 ```
 .
-├── README.md                  # 이 문서 (전체 사용법)
+├── README.md                  # 이 문서 (전체 개요 / 빠른 시작)
 ├── CHANGELOG.md               # 변경 이력
 ├── ResNet.ipynb               # 얇은 데모: ResNet18/50 실행 예제
 ├── CLIP.ipynb                 # 얇은 데모: 작은 CLIP forward 예제
-├── ResNet_README.md           # ResNet 구현 해설
-├── Transformer_README.md      # Transformer 구현 해설
-├── pyproject.toml             # 패키지/빌드 설정 (src layout)
-├── requirements.txt           # 의존성 목록
+├── ResNet_README.md           # ResNet 구현 해설과 사용 예제
+├── Transformer_README.md      # Transformer 구현 해설과 사용 예제
+├── docs/
+│   └── usage.md               # CLI / 설정 / checkpoint / 트러블슈팅 상세 안내
 ├── notebooks/
 │   ├── README.md              # 노트북/데모 실행 안내
-│   └── run_smoke_demo.py      # Jupyter 없이 실행하는 smoke demo
+│   └── run_smoke_demo.py      # Jupyter 없이 실행하는 smoke demo (CLI 래퍼)
+├── scripts/
+│   └── run_experiments.py     # 설치 없이 src/ 를 sys.path 에 추가해 CLI 실행
 ├── src/
 │   └── clip_pytorch/
 │       ├── __init__.py                # 공개 API 통합 re-export + __version__
