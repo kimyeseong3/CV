@@ -42,19 +42,30 @@
 ├── src/
 │   └── clip_pytorch/
 │       ├── __init__.py                # 공개 API 통합 re-export + __version__
-│       ├── common/                    # 공통 유틸리티
+│       ├── cli.py                     # info / smoke / train CLI 진입점
+│       ├── common/                    # 공통 유틸리티 (torch 없이도 일부 사용 가능)
+│       │   ├── __init__.py
+│       │   ├── errors.py              # ConfigError, InputError, CheckpointError
 │       │   ├── validation.py          # ensure_positive_int, ensure_divisible, ...
+│       │   ├── config.py              # RunConfig, ensure_seed, normalize_device_spec
+│       │   ├── seed.py                # set_seed, seed_worker
+│       │   ├── checkpoint.py          # state_dict 저장/불러오기, 경로 검증
+│       │   ├── io.py                  # save_checkpoint / load_checkpoint 통합 진입점
+│       │   ├── tensor_checks.py       # 텐서 dtype/차원/device 검증, resolve_device
 │       │   ├── masking.py             # build_causal_mask
 │       │   └── similarity.py          # normalize_l2, cosine_similarity_matrix
 │       ├── resnet/                    # ResNet 계열
-│       │   ├── blocks.py              # BasicBlock, Bottleneck
+│       │   ├── __init__.py
+│       │   ├── blocks.py              # BasicBlock, Bottleneck, build_downsample
 │       │   ├── model.py               # ResNet
 │       │   └── factory.py             # ResNet18~ResNet152 (+ 소문자 별칭)
 │       ├── transformer/               # CLIP text encoder
+│       │   ├── __init__.py
 │       │   ├── layers.py              # LayerNorm, QuickGELU
 │       │   ├── block.py               # ResidualAttentionBlock
 │       │   └── model.py               # Transformer
 │       └── clip/                      # CLIP 전체 모델 + vision encoder
+│           ├── __init__.py
 │           ├── attention_pool.py      # AttentionPool2d
 │           ├── modified_resnet.py     # ModifiedResNet
 │           ├── vision_transformer.py  # VisionTransformer
