@@ -70,10 +70,17 @@
 │           ├── modified_resnet.py     # ModifiedResNet
 │           ├── vision_transformer.py  # VisionTransformer
 │           └── model.py               # CLIP
-└── tests/
-    ├── test_packaging.py              # 구조/노트북/버전 정합성 검증 (torch 불필요)
-    ├── test_common.py                 # 검증 헬퍼 단위 테스트 (torch 불필요)
-    └── test_models_torch.py           # forward/경계값 테스트 (torch 필요 시 실행)
+├── tests/
+│   ├── _support.py                    # 테스트 공용 헬퍼
+│   ├── test_packaging.py              # 구조/노트북/버전/문서 정합성 (torch 불필요)
+│   ├── test_common.py                 # 공통 모듈 단위 테스트 (torch 불필요)
+│   ├── test_checks_torch.py           # 텐서 검증 / checkpoint 동작 (torch 필요)
+│   ├── test_models_torch.py           # 모델 forward / 경계값 (torch 필요)
+│   └── unit/
+│       ├── test_validation.py         # 검증 헬퍼 경계값 테스트
+│       └── test_io.py                 # checkpoint IO 테스트
+├── pyproject.toml             # 패키지/빌드 설정 (src layout)
+└── requirements.txt           # 의존성 목록
 ```
 
 ## 패키지 구성
@@ -82,16 +89,16 @@
 
 | 모듈 | 주요 심볼 |
 | --- | --- |
-| `clip_pytorch.resnet` | `BasicBlock`, `Bottleneck`, `ResNet`, `ResNet18`~`ResNet152`, `Block` |
+| `clip_pytorch.resnet` | `BasicBlock`, `Bottleneck`, `ResNet`, `ResNet18`~`ResNet152`, `resnet18`~`resnet152`, `Block` |
 | `clip_pytorch.transformer` | `LayerNorm`, `QuickGELU`, `ResidualAttentionBlock`, `Transformer` |
 | `clip_pytorch.clip` | `CLIP`, `ModifiedResNet`, `AttentionPool2d`, `VisionTransformer` |
-| `clip_pytorch.common` | `build_causal_mask`, `normalize_l2`, `cosine_similarity_matrix`, 검증 헬퍼 |
+| `clip_pytorch.common` | `RunConfig`, `set_seed`, `save_checkpoint`, `load_checkpoint`, `build_causal_mask`, `normalize_l2`, `cosine_similarity_matrix`, 검증 헬퍼, 예외 타입 |
 
 ```python
 import clip_pytorch
-from clip_pytorch import CLIP, ResNet50          # 통합 export
-from clip_pytorch.resnet import BasicBlock       # 하위 패키지 직접 import 도 가능
-from clip_pytorch.common import build_causal_mask
+from clip_pytorch import CLIP, ResNet50                    # 통합 export
+from clip_pytorch.resnet import BasicBlock, Bottleneck     # 하위 패키지 직접 import
+from clip_pytorch.common import RunConfig, build_causal_mask
 ```
 
 ## 설치
@@ -100,7 +107,7 @@ from clip_pytorch.common import build_causal_mask
 # 1) 의존성만 설치
 python -m pip install -r requirements.txt
 
-# 2) 패키지로 설치 (권장)
+# 2) 패키지로 설치 (권장: CLI `clip-pytorch` 명령도 함께 설치됨)
 python -m pip install -e .
 
 # 3) 개발 도구까지 함께
