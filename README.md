@@ -110,13 +110,97 @@ python -m pip install -r requirements.txt
 # 2) 패키지로 설치 (권장: CLI `clip-pytorch` 명령도 함께 설치됨)
 python -m pip install -e .
 
-# 3) 개발 도구까지 함께
+# 3) 테스트/노트북 도구까지 함께
 python -m pip install -e ".[dev]"
 ```
 
 요구 사항: Python 3.9+, `torch>=1.13`, `numpy>=1.23`.
+패키지를 설치하지 않아도 `scripts/run_experiments.py` / `notebooks/run_smoke_demo.py` 는
+`src/` 를 `sys.path` 에 추가해 바로 실행됩니다.
 
-## 사용법
+## 빠른 시작
+
+```python
+import torch
+from clip_pytorch import CLIP, ResNet50, Transformer
+
+# 1) ResNet: (batch, 3, H, W) -> (batch, num_classes)
+resnet = ResNet50(num_classes=10)
+print(resnet(torch.randn(2, 3, 224, 224)).shape)     # torch.Size([2, 10])
+
+# 2) Transformer: (sequence, batch, width) -> (sequence, batch, width)
+transformer = Transformer(width=64, layers=2, heads=4)
+print(transformer(torch.randn(8, 2, 64)).shape)      # torch.Size([8, 2, 64])
+
+# 3) CLIP: (batch, 3, H, W) + (batch, context_length) -> (batch, batch) 유사도 2종
+model = CLIP(
+    embed_dim=32,
+    image_resolution=32,
+    vision_layers=(1, 1, 1, 1),   # tuple -> ModifiedResNet
+    vision_width=4,
+    vision_patch_size=None,
+    context_length=16,
+    vocab_size=128,
+    transformer_width=32,
+    transformer_heads=2,
+    transformer_layers=1,
+)
+images = torch.randn(2, 3, 32, 32)
+texts = torch.randint(0, 128, (2, 16))
+logits_per_image, logits_per_text = model(images, texts)
+print(logits_per_image.shape, logits_per_text.shape)  # torch.Size([2, 2]) torch.Size([2, 2])
+```
+
+환경 확인:
+
+```bash
+python -m clip_pytorch.cli info        # 패키지 버전 / torch / device 확인
+python scripts/run_experiments.py smoke  # ResNet + CLIP smoke demo
+```
+
+## CLI 사용법
+
+설치 후에는 `clip-pytorch`, 설치 전에는 `python -m clip_pytorch.cli` 또는
+`python scripts/run_experiments.py` 로 동일한 명령을 실행할 수 있습니다.
+
+```bash
+# 환경 정보
+python -m clip_pytorch.cli info
+
+# smoke demo (ResNet + CLIP)
+python -m clip_pytorch.cli smoke
+python -m clip_pytorch.cli smoke --model resnet
+python -m clip_pytorch.cli smoke --model clip --vision vit --seed 7 --device cpu
+
+# 합성 데이터로 tiny ResNet 학습 + checkpoint 저장
+python -m clip_pytorch.cli train --epochs 2 --batch-size 4 --output-dir outputs/tiny
+python -m clip_pytorch.cli train --epochs 2 --device cpu --checkpoint outputs/tiny/model.pt --resume
+```
+
+주요 옵션: `--seed`, `--device {auto,cpu,cuda,cuda:N,mps}`, `--deterministic`, `--output-dir`,
+`--model {all,resnet,clip}`, `--vision {resnet,vit}`, `--save-checkpoint`,
+`--epochs`, `--batch-size`, `--learning-rate`, `--log-interval`, `--checkpoint`, `--resume`.
+자세한 내용은 [`docs/usage.md`](docs/usage.md) 를 참고하세요.
+
+## Notebook / 데모 실행
+
+```bash
+# Jupyter 로 얇은 데모 노트북 열기
+jupyter lab ResNet.ipynb CLIP.ipynb
+
+# 노트북 없이 같은 데모 실행
+python notebooks/run_smoke_demo.py
+python notebooks/run_smoke_demo.py --model resnet
+python notebooks/run_smoke_demo.py --model clip --vision vit --seed 7
+```
+
+- 노트북의 bootstrap 셀이 `src/` 를 `sys.path` 에 추가하므로 저장소 루트/Colab 어디서든 실행됩니다.
+- 모델 클래스 정의는 노트북에 없고 모두 `clip_pytorch` 패키지를 import 합니다.
+- `notebooks/run_smoke_demo.py` 는 `--model`, `--vision`, `--seed`, `--device`,
+  `--save-checkpoint` 옵션을 받아 `clip_pytorch.cli` 로 전달합니다.
+- 상세 안내는 [`notebooks/README.md`](notebooks/README.md).
+
+## 모델 사용법
 
 ### ResNet
 
@@ -128,9 +212,9 @@ from clip_pytorch.resnet import BasicBlock, Bottleneck, ResNet
 x = torch.randn(2, 3, 224, 224)
 
 model = ResNet50(num_classes=10)
-print(model(x).shape)              # torch.Size([2, 10])
+print(model(x).shape)                        # torch.Size([2, 10])
 
-# 커스텀 구조 (4개 stage 크기 지정)
+# 커스텀 구조 (4개 stage 크기 지정, 각 값 >= 1)
 small = ResNet(BasicBlock, [1, 1, 1, 1], num_classes=5)
 ```
 
