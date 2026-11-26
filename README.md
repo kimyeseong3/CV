@@ -216,22 +216,24 @@ print(model(x).shape)                        # torch.Size([2, 10])
 
 # 커스텀 구조 (4개 stage 크기 지정, 각 값 >= 1)
 small = ResNet(BasicBlock, [1, 1, 1, 1], num_classes=5)
+deep = ResNet(Bottleneck, [3, 4, 6, 3], num_classes=1000, zero_init_residual=True)
 ```
 
 제공되는 팩토리: `ResNet18`, `ResNet34`, `ResNet50`, `ResNet101`, `ResNet152`
-(소문자 별칭 `resnet18` ~ `resnet152` 도 제공). 자세한 구조 설명은 [`ResNet_README.md`](ResNet_README.md).
+(소문자 별칭 `resnet18` ~ `resnet152` 포함).
+구조 해설과 예제는 [`ResNet_README.md`](ResNet_README.md).
 
 ### CLIP
 
 ```python
 import torch
 from clip_pytorch import CLIP
-from clip_pytorch.clip import ModifiedResNet, VisionTransformer
 
+# tuple/list -> ModifiedResNet vision encoder
 model = CLIP(
     embed_dim=512,
     image_resolution=224,
-    vision_layers=(3, 4, 6, 3),   # tuple/list -> ModifiedResNet (ResNet-50 계열)
+    vision_layers=(3, 4, 6, 3),   # ResNet-50 계열 stage 구성
     vision_width=64,
     vision_patch_size=None,
     context_length=77,
