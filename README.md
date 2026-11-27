@@ -307,21 +307,53 @@ from clip_pytorch.common import (
 # 1) 검증 헬퍼 (torch 불필요)
 width = ensure_positive_int("width", 64)       # 타입 오류 -> TypeError, 범위 오류 -> ConfigError
 
-## 노트북 / 데모 실행
+# 2) 실행 설정 + 재현 가능한 시드
+config = RunConfig(seed=7, device="cpu", epochs=2, batch_size=8, output_dir="outputs/tiny")
+set_seed(config.seed, deterministic=config.deterministic)
 
-```bash
-# Jupyter 로 얇은 데모 노트북 열기
-jupyter lab ResNet.ipynb CLIP.ipynb
+# 3) 마스킹 / 유사도
+mask = build_causal_mask(4)                              # (4, 4), 상삼각 -inf
+feats = normalize_l2(torch.tensor([[3.0, 4.0]]))         # 0 벡터도 NaN 없음
+sim = cosine_similarity_matrix(feats, feats)             # (1, 1) 코사인 유사도
 
-# 노트북 없이 같은 데모 실행
-python notebooks/run_smoke_demo.py
-python notebooks/run_smoke_demo.py --model clip --vision vit
+# 4) checkpoint 저장 / 불러오기
+from clip_pytorch import ResNet18
+model = ResNet18(num_classes=10)
+path = save_checkpoint(model, "outputs/tiny/model.pt", metadata={"epoch": 1, "seed": 7})
+result = load_checkpoint(model, path, device="cpu")
+print(result.path, result.metadata, result.is_exact_match)
 ```
+
+- `RunConfig` 는 생성 시점에 모든 필드를 검증하고 `to_dict()` / `replace()` / `from_mapping()` 을 제공합니다.
+- checkpoint 는 `{"state_dict": ..., "metadata": ...}` 형태로 저장되며, metadata 없는 raw state_dict 도 불러올 수 있습니다.
+- `torch` 가 없는 환경에서도 `validation`, `errors`, `config`, 경로 검증 등은 import/실행할 수 있습니다.
+
+## 에러 처리
+
+커스텀 예외 `ConfigError`, `InputError`, `CheckpointError` 는 모두 `ValueError` 의 하위 타입입니다.
+따라서 기존처럼 `except ValueError` 만 잡아도 동작하고, 필요하면 구체 타입으로 원인을 구분할 수 있습니다.
+
+| 예외 | 발생 상황 | 예시 |
+| --- | --- | --- |
+| `TypeError` | 인자 타입이 규약과 다름 | `ensure_positive_int("n", "3")`, 실수 대신 정수 텐서, 토큰에 float 텐서 |
+| `ConfigError` | 설정 파라미터가 허용 범위 밖 | `layers` 가 4개가 아님, `width` 가 `heads` 로 나누어 떨어지지 않음, 사용할 수 없는 `cuda`/`mps` |
+| `InputError` | 입력 텐서의 차원/크기/device/내용 오류 | 채널 수 불일치, `context_length` 불일치, 토큰 ID가 `[0, vocab_size)` 밖, batch 크기 또는 device 불일치 |
+| `CheckpointError` | checkpoint 경로/payload 구조 오류 | 빈 경로, 디렉터리 경로, 손상되었거나 `dict[str, Tensor]` 가 아닌 payload |
+| `FileNotFoundError` | 불러올 checkpoint 파일이 없음 | `load_checkpoint(model, "missing.pt")` |
+| `ImportError` | `torch` 가 필요한 기능인데 미설치 | `smoke`/`train` 실행, checkpoint 저장/불러오기 |
+| `OSError` | 파일 시스템 오류 | 저장 권한 없음, 디스크 오류 등 |
+
+CLI 는 검증/IO 오류(`ValueError`, `OSError`, `ImportError`)를 잡아
+`error: <메시지>` 를 표준 에러(stderr)로 출력하고 종료 코드 `1` 을 반환합니다.
+`info` 는 torch 가 없어도 환경 요약을 출력하고 `0` 을 반환합니다.
+`smoke` 는 torch 가 없으면 안내 메시지를 출력하고 데모를 건너뜁니다.
+
+자주 겪는 문제와 해결 방법은 [`docs/usage.md`](docs/usage.md#트러블슈팅) 에 정리했습니다.
 
 ## 테스트
 
 ```bash
-# 표준 라이브러리만으로 실행 가능 (torch 미설치 환경에서는 모델 테스트 자동 skip)
+# 전체 테스트 (표준 라이브러리만으로 실행 가능; torch 미설치 환경에서는 torch 테스트 자동 skip)
 python -m unittest discover -s tests -v
 
 # pytest 가 있으면
