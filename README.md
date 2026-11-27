@@ -287,24 +287,25 @@ causal = Transformer(width=512, layers=12, heads=8, attn_mask=build_causal_mask(
 ```
 
 `CLIP.build_attention_mask()` 도 내부적으로 `clip_pytorch.common.build_causal_mask` 를 사용합니다.
-개념 정리는 [`Transformer_README.md`](Transformer_README.md) 를 참고하세요.
+개념 정리는 [`Transformer_README.md`](Transformer_README.md).
 
-### 공통 유틸리티 (`clip_pytorch.common`)
+## 공통 유틸리티
 
 ```python
 import torch
 from clip_pytorch.common import (
+    RunConfig,
     build_causal_mask,
     cosine_similarity_matrix,
     normalize_l2,
+    set_seed,
+    save_checkpoint,
+    load_checkpoint,
     ensure_positive_int,
 )
 
-mask = build_causal_mask(4)                          # (4, 4), 상삼각 -inf
-feats = normalize_l2(torch.tensor([[3.0, 4.0]]))     # 단위 벡터 (0 벡터도 NaN 없음)
-sim = cosine_similarity_matrix(feats, feats)         # (1, 1) 코사인 유사도
-width = ensure_positive_int("width", 64)             # 검증 실패 시 TypeError/ValueError
-```
+# 1) 검증 헬퍼 (torch 불필요)
+width = ensure_positive_int("width", 64)       # 타입 오류 -> TypeError, 범위 오류 -> ConfigError
 
 ## 노트북 / 데모 실행
 
