@@ -247,13 +247,11 @@ images = torch.randn(2, 3, 224, 224)
 texts = torch.randint(0, 49408, (2, 77))
 
 logits_per_image, logits_per_text = model(images, texts)  # (2, 2), (2, 2)
-
-# 개별 인코딩
-image_features = model.encode_image(images)   # (2, 512)
-text_features = model.encode_text(texts)      # (2, 512)
+image_features = model.encode_image(images)               # (2, 512)
+text_features = model.encode_text(texts)                  # (2, 512)
 ```
 
-`vision_layers` 에 정수(`int`)를 넘기면 Vision Transformer 가 선택됩니다.
+`vision_layers` 에 정수(`int`)를 넘기면 `VisionTransformer` 가 선택됩니다.
 
 ```python
 vit_clip = CLIP(
@@ -270,8 +268,8 @@ vit_clip = CLIP(
 )
 ```
 
-입력 경계값(해상도, 토큰 길이, 토큰 ID 범위, batch 크기 일치 등)은 `forward` / `encode_*` 에서
-검증되며 잘못된 입력은 `ValueError` 로 안내 메시지를 포함해 예외를 던집니다.
+입력 경계값(해상도, 토큰 길이, 토큰 ID 범위, batch 크기/device 일치 등)은
+생성자와 `forward` / `encode_*` 에서 검증됩니다.
 
 ### Transformer
 
@@ -281,14 +279,11 @@ from clip_pytorch import Transformer
 from clip_pytorch.common import build_causal_mask
 
 transformer = Transformer(width=512, layers=12, heads=8)
-x = torch.randn(77, 2, 512)     # (sequence, batch, feature)
-print(transformer(x).shape)     # torch.Size([77, 2, 512])
+x = torch.randn(77, 2, 512)      # (sequence, batch, width)
+print(transformer(x).shape)      # torch.Size([77, 2, 512])
 
 # causal mask 를 직접 만들어 causal Transformer 로 사용
-causal = Transformer(
-    width=512, layers=12, heads=8,
-    attn_mask=build_causal_mask(77),
-)
+causal = Transformer(width=512, layers=12, heads=8, attn_mask=build_causal_mask(77))
 ```
 
 `CLIP.build_attention_mask()` 도 내부적으로 `clip_pytorch.common.build_causal_mask` 를 사용합니다.
