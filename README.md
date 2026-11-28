@@ -356,10 +356,23 @@ CLI 는 검증/IO 오류(`ValueError`, `OSError`, `ImportError`)를 잡아
 # 전체 테스트 (표준 라이브러리만으로 실행 가능; torch 미설치 환경에서는 torch 테스트 자동 skip)
 python -m unittest discover -s tests -v
 
-# pytest 가 있으면
+# 특정 디렉터리/모듈만
+python -m unittest discover -s tests/unit -v
+python -m unittest discover -s tests -p "test_packaging.py" -v
+
+# pytest 가 설치되어 있으면 (pyproject.toml 에 pythonpath=src 설정됨)
 pytest
+pytest tests/unit -q
 ```
 
-## 변경 이력
+- torch 없이 실행되는 테스트: `test_packaging.py`, `test_common.py`, `tests/unit/*`
+- torch 가 필요해 자동 skip 되는 테스트: `test_checks_torch.py`, `test_models_torch.py`
+- `test_packaging.py` 는 패키지 구조, 공개 API, 버전 일관성, 노트북/문서 정합성도 함께 검증합니다.
 
-[`CHANGELOG.md`](CHANGELOG.md) 를 참고하세요.
+## 문서
+
+- [`docs/usage.md`](docs/usage.md) — CLI / 설정 / checkpoint / 에러 처리 / 트러블슈팅 상세 안내
+- [`ResNet_README.md`](ResNet_README.md) — ResNet 블록/단계 구조와 구현 사용법
+- [`Transformer_README.md`](Transformer_README.md) — Transformer/CLIP text encoder 구조와 사용법
+- [`notebooks/README.md`](notebooks/README.md) — 노트북/스크립트 데모 실행 방법
+- [`CHANGELOG.md`](CHANGELOG.md) — 변경 이력

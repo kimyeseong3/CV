@@ -1,6 +1,14 @@
 # ResNet PyTorch 구현 분석
 
-ResNet 논문을 읽고 PyTorch로 직접 구현하면서 정리한 내용입니다. 특히 Bottleneck 구조와 shortcut connection 처리가 헷갈려서 코드를 뜯어보며 정리했습니다.
+ResNet 논문("Deep Residual Learning for Image Recognition")을 읽고 PyTorch 로 직접 구현하면서
+정리한 내용입니다. 특히 Bottleneck 구조와 shortcut connection, 그리고 `_make_layer` 의
+stage 구성 방식을 코드 기준으로 설명합니다.
+
+- 논문: <https://arxiv.org/abs/1512.03385>
+- 구현 코드:
+  - `src/clip_pytorch/resnet/blocks.py` — `BasicBlock`, `Bottleneck`, `build_downsample`
+  - `src/clip_pytorch/resnet/model.py` — `ResNet`, `_make_layer`
+  - `src/clip_pytorch/resnet/factory.py` — `ResNet18` ~ `ResNet152` (+ 소문자 별칭)
 
 ## 기본 구조
 
