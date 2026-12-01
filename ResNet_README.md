@@ -76,20 +76,27 @@ class Bottleneck(nn.Module):
         return self.relu(out + identity)
 ```
 
-**왜 Bottleneck을 쓸까?**
-- 3x3 conv를 2개 쌓는 대신 1x1 → 3x3 → 1x1로 구성
-- 중간 채널을 줄여서 연산량을 대폭 감소시킴
-- 깊은 네트워크에서 필수적
+**왜 Bottleneck 을 쓸까?**
 
-## 핵심: Shortcut Connection과 차원 맞추기
+- 3x3 conv 를 2개 쌓는 대신 1x1 → 3x3 → 1x1 로 구성합니다.
+- 중간 채널을 줄여서(전형적으로 `planes`) 연산량을 크게 줄입니다.
+- 깊은 네트워크(ResNet-50/101/152)에서 효율적입니다.
 
-ResNet의 핵심 아이디어는 `y = F(x) + x` 입니다. 
+`Bottleneck` 생성자는 `groups`, `base_width`, `dilation`, `zero_init_residual` 도 지원합니다.
+`zero_init_residual=True` 이면 마지막 BN(`bn3`)의 weight/bias 를 0 으로 초기화해
+학습 초반 residual branch 가 항등 매핑에서 시작하도록 합니다.
+CLIP 쪽 초기화 코드가 `name.endswith("bn3.weight")` 를 검사하므로 마지막 BN 이름은 `bn3` 로 유지됩니다.
+
+## 핵심: Shortcut Connection 과 차원 맞추기
+
+ResNet 의 핵심은 `y = F(x) + x` 입니다.
 
 ```python
-out += identity  # 이 한 줄이 ResNet의 핵심
+out = out + identity   # residual connection
+return self.relu(out)
 ```
 
-하지만 문제가 있습니다. F(x)와 x의 shape이 다를 수 있다는 점이죠.
+하지만 `F(x)` 와 `x` 의 shape 이 다를 수 있습니다.
 
 ### 언제 shape이 달라질까?
 
