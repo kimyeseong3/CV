@@ -12,20 +12,38 @@ stage 구성 방식을 코드 기준으로 설명합니다.
 
 ## 기본 구조
 
-ResNet은 크게 4개의 stage로 나뉘고, 각 stage는 여러 개의 residual block으로 구성됩니다.
+ResNet 은 크게 4개의 stage(`layer1`~`layer4`)로 나뉘고, 각 stage 는 여러 residual block 으로 구성됩니다.
 
 ```
-Conv1 (7x7) → MaxPool → [Stage 1] → [Stage 2] → [Stage 3] → [Stage 4] → AvgPool → FC
+Conv1 (7x7, stride 2) → BN → ReLU → MaxPool (3x3, stride 2)
+  → [Stage 1: layer1] → [Stage 2: layer2] → [Stage 3: layer3] → [Stage 4: layer4]
+  → AdaptiveAvgPool → FC
 ```
 
-## Residual Block의 두 가지 타입
+- `conv1`: 입력 채널(`num_channels`, 기본 3) → 64, `kernel_size=7`, `stride=2`, `padding=3`
+- `maxpool`: `kernel_size=3`, `stride=2`, `padding=1`
+- 각 stage 의 첫 블록에서만 downsampling(stride=2) 또는 채널 확장이 일어납니다.
+- 마지막 `fc` 입력 차원은 `512 * block.expansion` 입니다.
 
-### 1. BasicBlock (ResNet-18, 34에 사용)
+## Residual Block 의 두 가지 타입
+
+### 1. `BasicBlock` (ResNet-18, 34)
+
+`src/clip_pytorch/resnet/blocks.py` 에 정의되어 있습니다. `expansion = 1` 이라 채널 수가 변하지 않습니다.
 
 ```python
-class Block(nn.Module):
-    expansion = 1  # 채널 수 변화 없음
-    
+class BasicBlock(nn.Module):
+    expansion = 1
+
+    def __init__(self, in_channels, out_channels, stride=1, downsample=None, norm_layer=None):
+        super().__init__()
+        # 첫 번째 conv 에만 stride 적용, 두 번째 conv 는 항상 stride=1
+        self.conv1 = nn.Conv2d(in_channels, out_channels, 3, stride=stride, padding=1, bias=False)
+        self.bn1 = norm_layer(out_channels)
+        self.conv2 = nn.Conv2d(out_channels, out_channels, 3, stride=1, padding=1, bias=False)
+        self.bn2 = norm_layer(out_channels)
+        self.downsample = downsample
+
     def forward(self, x):
         identity = x
         
