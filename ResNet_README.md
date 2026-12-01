@@ -46,51 +46,34 @@ class BasicBlock(nn.Module):
 
     def forward(self, x):
         identity = x
-        
-        # 3x3 conv → BN → ReLU
-        out = self.conv1(x)
-        out = self.bn1(out)
-        out = self.relu(out)
-        
-        # 3x3 conv → BN
-        out = self.conv2(out)
-        out = self.bn2(out)
-        
-        # shortcut connection
-        out += identity
-        out = self.relu(out)
-        return out
+        out = self.relu(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        if self.downsample is not None:
+            identity = self.downsample(identity)
+        return self.relu(out + identity)
 ```
 
-두 개의 3x3 conv로만 구성된 간단한 구조입니다.
+두 개의 3x3 conv 로 구성된 간단한 구조입니다.
 
-### 2. Bottleneck (ResNet-50, 101, 152에 사용)
+### 2. `Bottleneck` (ResNet-50, 101, 152)
+
+`expansion = 4` 로 출력 채널이 중간 채널의 4배가 됩니다.
 
 ```python
 class Bottleneck(nn.Module):
-    expansion = 4  # 출력 채널이 4배로 늘어남
-    
+    expansion = 4
+
     def forward(self, x):
         identity = x
-        
-        # 1x1 conv: 채널 축소 (64 → 64)
-        out = self.conv1(x)
-        out = self.bn1(out)
-        out = self.relu(out)
-        
-        # 3x3 conv: 실제 feature 추출 (64 → 64)
-        out = self.conv2(out)
-        out = self.bn2(out)
-        out = self.relu(out)
-        
-        # 1x1 conv: 채널 복원 및 확장 (64 → 256)
-        out = self.conv3(out)
-        out = self.bn3(out)
-        
-        # shortcut connection
-        out += identity
-        out = self.relu(out)
-        return out
+        # 1x1 conv: 채널 축소
+        out = self.relu(self.bn1(self.conv1(x)))
+        # 3x3 conv: feature 추출 (여기에만 stride 적용)
+        out = self.relu(self.bn2(self.conv2(out)))
+        # 1x1 conv: 채널 확장 (planes -> planes * 4)
+        out = self.bn3(self.conv3(out))
+        if self.downsample is not None:
+            identity = self.downsample(identity)
+        return self.relu(out + identity)
 ```
 
 **왜 Bottleneck을 쓸까?**
