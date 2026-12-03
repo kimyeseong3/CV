@@ -98,27 +98,29 @@ return self.relu(out)
 
 하지만 `F(x)` 와 `x` 의 shape 이 다를 수 있습니다.
 
-### 언제 shape이 달라질까?
+### 언제 shape 이 달라질까?
 
-1. **Spatial dimension 변화**: stride=2로 feature map 크기가 줄어들 때
-2. **Channel 변화**: expansion으로 채널 수가 늘어날 때
+1. **Spatial dimension 변화**: `stride=2` 로 feature map 크기가 줄어들 때
+2. **Channel 변화**: stage 가 바뀌거나 expansion 으로 채널 수가 늘어날 때
 
-이럴 때 `i_downsample`을 사용해서 identity의 shape을 맞춰줍니다.
+이럴 때 `build_downsample` 로 projection shortcut(1x1 conv + BN)을 만들어 identity 의 shape 을 맞춥니다.
 
 ```python
-# _make_layer 함수 내부
-if stride != 1 or self.in_channels != planes * ResBlock.expansion:
-    i_downsample = nn.Sequential(
-        nn.Conv2d(self.in_channels, 
-                  planes * ResBlock.expansion,
-                  kernel_size=1,
-                  stride=stride,
-                  bias=False),
-        nn.BatchNorm2d(planes * ResBlock.expansion)
+# src/clip_pytorch/resnet/blocks.py
+def build_downsample(in_channels, out_channels, stride, norm_layer):
+    return nn.Sequential(
+        nn.Conv2d(in_channels, out_channels, kernel_size=1, stride=stride, bias=False),
+        norm_layer(out_channels),
     )
 ```
 
-1x1 conv를 사용해서 identity를 projection시킵니다. 이를 **projection shortcut**이라고 부릅니다.
+`src/clip_pytorch/resnet/model.py` 의 `_make_layer` 는 다음 조건에서 downsample 을 만듭니다.
+
+```python
+downsample = None
+if stride != 1 or self.in_channels != planes * block.expansion:
+    downsample = build_downsample(self.in_channels, out_channels, stride, norm_layer)
+```
 
 ## _make_layer 함수 이해하기
 
