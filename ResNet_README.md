@@ -122,32 +122,36 @@ if stride != 1 or self.in_channels != planes * block.expansion:
     downsample = build_downsample(self.in_channels, out_channels, stride, norm_layer)
 ```
 
-## _make_layer 함수 이해하기
+## `_make_layer` 함수 이해하기
 
-이 함수가 각 stage를 만드는 핵심 함수입니다.
+`ResNet._make_layer` 는 각 stage 를 만드는 핵심 함수입니다. (`src/clip_pytorch/resnet/model.py`)
 
 ```python
-def _make_layer(self, ResBlock, blocks, planes, stride=1):
-    layers = []
-    
-    # 첫 번째 블록: downsampling 발생 가능
-    layers.append(ResBlock(self.in_channels, planes, 
-                          i_downsample=i_downsample, stride=stride))
-    
-    # 나머지 블록들: 같은 차원 유지
-    for i in range(blocks - 1):
-        layers.append(ResBlock(self.in_channels, planes))
-    
+def _make_layer(self, block, planes, blocks, stride=1, norm_layer=None, zero_init_residual=False):
+    norm_layer = norm_layer or nn.BatchNorm2d
+    out_channels = planes * block.expansion
+
+    downsample = None
+    if stride != 1 or self.in_channels != out_channels:
+        downsample = build_downsample(self.in_channels, out_channels, stride, norm_layer)
+
+    layers = [self._make_block(block, self.in_channels, planes, stride=stride,
+                               downsample=downsample, norm_layer=norm_layer,
+                               zero_init_residual=zero_init_residual)]
+    self.in_channels = out_channels
+
+    for _ in range(1, blocks):
+        layers.append(self._make_block(block, self.in_channels, planes, norm_layer=norm_layer))
+
     return nn.Sequential(*layers)
 ```
 
-예를 들어 ResNet-50의 `[3, 4, 6, 3]`은:
-- Stage 1: Bottleneck 3개
-- Stage 2: Bottleneck 4개  
-- Stage 3: Bottleneck 6개
-- Stage 4: Bottleneck 3개
+- 첫 번째 블록에서만 `stride` 와 `downsample` 이 적용됩니다.
+- 나머지 블록은 같은 채널/해상도를 유지합니다.
+- `ResNet.__init__` 은 `layer1`(planes=64, stride=1), `layer2`(128, stride=2),
+  `layer3`(256, stride=2), `layer4`(512, stride=2) 순서로 호출합니다.
 
-각 stage의 첫 번째 블록에서만 downsampling이 일어납니다.
+예를 들어 ResNet-50 의 `[3, 4, 6, 3]` 은:
 
 ## 헷갈렸던 부분들
 
