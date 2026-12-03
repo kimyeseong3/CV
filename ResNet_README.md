@@ -153,22 +153,38 @@ def _make_layer(self, block, planes, blocks, stride=1, norm_layer=None, zero_ini
 
 예를 들어 ResNet-50 의 `[3, 4, 6, 3]` 은:
 
-## 헷갈렸던 부분들
+| Stage | planes | blocks | stride | 출력 채널 | 출력 해상도 (224 입력) |
+| --- | --- | --- | --- | --- | --- |
+| `layer1` | 64 | 3 | 1 | 256 | 56x56 |
+| `layer2` | 128 | 4 | 2 | 512 | 28x28 |
+| `layer3` | 256 | 6 | 2 | 1024 | 14x14 |
+| `layer4` | 512 | 3 | 2 | 2048 | 7x7 |
 
-### Q1. expansion이 뭐지?
-A: Bottleneck에서 최종 출력 채널이 중간 채널의 몇 배인지 나타냅니다.
-- BasicBlock: expansion = 1 (64 → 64 → 64)
-- Bottleneck: expansion = 4 (64 → 64 → 256)
+## 팩토리와 사용 예제
 
-### Q2. planes는 뭐고 out_channels는 뭐지?
-A: 
-- `planes`: 중간 채널 수 (예: 64)
-- 실제 출력 채널: `planes * expansion` (예: 64 * 4 = 256)
+`src/clip_pytorch/resnet/factory.py` 는 표준 구성과 소문자 별칭을 제공합니다.
 
-### Q3. 왜 첫 번째 블록만 stride=2를 적용하나?
-A: 한 stage 내에서 한 번만 downsampling 하면 되니까. 나머지는 같은 크기 유지.
+| 팩토리 | block | layers |
+| --- | --- | --- |
+| `ResNet18` / `resnet18` | `BasicBlock` | `[2, 2, 2, 2]` |
+| `ResNet34` / `resnet34` | `BasicBlock` | `[3, 4, 6, 3]` |
+| `ResNet50` / `resnet50` | `Bottleneck` | `[3, 4, 6, 3]` |
+| `ResNet101` / `resnet101` | `Bottleneck` | `[3, 4, 23, 3]` |
+| `ResNet152` / `resnet152` | `Bottleneck` | `[3, 8, 36, 3]` |
 
-## 전체 구조 예시 (ResNet-50)
+```python
+import torch
+from clip_pytorch import ResNet18, ResNet50
+from clip_pytorch.resnet import BasicBlock, Bottleneck, ResNet, build_downsample
+
+x = torch.randn(2, 3, 224, 224)
+
+model = ResNet50(num_classes=10)
+print(model(x).shape)                       # torch.Size([2, 10])
+
+# 커스텀 4-stage 구조 (각 값은 1 이상의 정수, 정확히 4개)
+small = ResNet(BasicBlock, [1, 1, 1, 1], num_classes=5)
+print(small(x[:1]).shape)                   # torch.Size([1, 5])
 
 ```
 Input (3, 224, 224)
