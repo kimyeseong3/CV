@@ -3,18 +3,29 @@
 "Attention is All You Need" 논문을 읽고, CLIP 의 text encoder 로 쓰이는
 pre-LN Transformer 를 PyTorch 로 구현하며 정리한 문서입니다.
 
+- 논문: <https://arxiv.org/abs/1706.03762>
+- 구현 코드:
+  - `src/clip_pytorch/transformer/layers.py` — `LayerNorm`, `QuickGELU`
+  - `src/clip_pytorch/transformer/block.py` — `ResidualAttentionBlock`
+  - `src/clip_pytorch/transformer/model.py` — `Transformer`
+  - `src/clip_pytorch/common/masking.py` — `build_causal_mask`
+
 ## 기본 아이디어
 
-**기존 방식 (RNN)**: 문장을 앞에서부터 순서대로 읽음 → 느리고, 앞 내용을 까먹음
-
-**Transformer**: 문장 전체를 한번에 보고, "어느 단어에 집중할지" 계산 → 빠르고, 문맥 파악 잘됨
+- **RNN**: 문장을 앞에서부터 순서대로 읽으므로 느리고, 긴 문맥에서 정보가 희석됩니다.
+- **Transformer**: 문장 전체를 한 번에 보고, 각 토큰이 어느 토큰에 집중할지(attention) 계산합니다.
+  병렬화가 잘 되고 문맥 파악이 안정적입니다.
 
 ## 전체 구조
 
+원 논문의 Encoder/Decoder 구조를 CLIP 은 **text encoder 하나**로 단순화해 사용합니다.
+
 ```
-영어 문장 → [Encoder] → 문장의 의미 파악
-                           ↓
-프랑스어   ← [Decoder] ← 의미를 기반으로 번역
+토큰 ID (batch, context_length)
+  → Token Embedding + Positional Embedding
+  → ResidualAttentionBlock × layers (causal attention mask)
+  → LayerNorm → EOT 토큰 선택 → Linear projection
+  → 텍스트 임베딩 (batch, embed_dim)
 ```
 
 Encoder와 Decoder 모두 같은 블록을 여러 번(6번) 쌓은 구조입니다.
