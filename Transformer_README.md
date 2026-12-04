@@ -1,6 +1,7 @@
 # Transformer 구조 이해하기
 
-"Attention is All You Need" 논문을 읽고 코드로 구현.
+"Attention is All You Need" 논문을 읽고, CLIP 의 text encoder 로 쓰이는
+pre-LN Transformer 를 PyTorch 로 구현하며 정리한 문서입니다.
 
 ## 기본 아이디어
 

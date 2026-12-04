@@ -186,23 +186,67 @@ print(model(x).shape)                       # torch.Size([2, 10])
 small = ResNet(BasicBlock, [1, 1, 1, 1], num_classes=5)
 print(small(x[:1]).shape)                   # torch.Size([1, 5])
 
-```
-Input (3, 224, 224)
-↓
-Conv1 + MaxPool → (64, 56, 56)
-↓
-Stage 1 (3 blocks) → (256, 56, 56)   # stride=1, no downsample
-↓
-Stage 2 (4 blocks) → (512, 28, 28)   # stride=2, downsample
-↓
-Stage 3 (6 blocks) → (1024, 14, 14)  # stride=2, downsample
-↓
-Stage 4 (3 blocks) → (2048, 7, 7)    # stride=2, downsample
-↓
-AvgPool + FC → (num_classes)
+# residual branch zero-init
+deep = ResNet(Bottleneck, [3, 4, 6, 3], num_classes=1000, zero_init_residual=True)
 ```
 
-## 참고
+## 입력 검증과 에러 처리
 
-- 논문: [Deep Residual Learning for Image Recognition](https://arxiv.org/abs/1512.03385)
-- 코드 구현하면서 가장 도움 된 부분: i_downsample의 필요성과 _make_layer의 로직
+- 생성자에서 `block` 이 클래스가 아니면 `TypeError`,
+  `layers` 가 4개 stage 가 아니거나 각 값이 1 미만이면 `ConfigError`(`ValueError` 하위 타입),
+  `num_classes`/`num_channels` 가 1 미만이면 `ConfigError` 를 던집니다.
+- `forward` 는 입력이 4차원 실수 텐서(`NCHW`)인지 확인하고,
+  채널 수가 `num_channels` 와 다르면 `InputError`(`ValueError` 하위 타입)를 던집니다.
+- 실수 dtype 이 아니면 `TypeError` 를 던집니다.
+- `ResNet18(num_classes=10, channels=1)` 처럼 `channels` 인자로 입력 채널 수를 바꿀 수 있습니다.
+
+```python
+from clip_pytorch.common import ConfigError, InputError
+
+try:
+    ResNet(BasicBlock, [2, 2, 2], num_classes=10)     # stage 3개 -> ConfigError
+except ConfigError as exc:
+    print(exc)
+
+try:
+    ResNet50(num_classes=10)(torch.randn(2, 1, 224, 224))  # 채널 1 != 3
+except InputError as exc:
+    print(exc)
+```
+
+## 헷갈렸던 부분들
+
+### Q1. expansion 이 뭐지?
+
+A: Bottleneck 에서 최종 출력 채널이 중간 채널(`planes`)의 몇 배인지 나타냅니다.
+
+- `BasicBlock`: `expansion = 1` (64 → 64 → 64)
+- `Bottleneck`: `expansion = 4` (64 → 64 → 256)
+
+### Q2. planes 는 뭐고 out_channels 는 뭐지?
+
+A:
+
+- `planes`: stage 의 중간 채널 수 (예: 64)
+- 실제 출력 채널: `planes * block.expansion` (ResNet-50 의 stage 1 이면 64 * 4 = 256)
+
+### Q3. 왜 첫 번째 블록만 stride=2 를 적용하나?
+
+A: 한 stage 안에서 feature map 크기를 한 번만 줄이면 되기 때문입니다. 나머지 블록은 같은 크기를 유지합니다.
+
+### Q4. `i_downsample` 이 코드에 안 보이는데?
+
+A: 이전 노트북 구현의 `i_downsample` 이 `build_downsample` 함수와 `downsample` 인자로 정리되었습니다.
+`ResNet._make_layer` 가 조건에 맞을 때만 `build_downsample(...)` 결과를 첫 블록에 넘깁니다.
+
+## 테스트
+
+```bash
+# torch 가 설치된 환경에서 ResNet forward/경계값 테스트 실행
+python -m unittest tests.test_models_torch -v
+# 또는
+pytest tests/test_models_torch.py -q
+```
+
+관련 문서: [`README.md`](README.md), [`Transformer_README.md`](Transformer_README.md),
+[`docs/usage.md`](docs/usage.md).
