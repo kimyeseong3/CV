@@ -28,27 +28,22 @@ pre-LN Transformer 를 PyTorch 로 구현하며 정리한 문서입니다.
   → 텍스트 임베딩 (batch, embed_dim)
 ```
 
-Encoder와 Decoder 모두 같은 블록을 여러 번(6번) 쌓은 구조입니다.
+`Transformer` 의 입출력 shape 은 `(sequence, batch, width)` 입니다.
+CLIP 내부에서는 `(batch, context_length, width)` 를 transpose 해서 넣습니다.
 
 ## 핵심 구성요소
 
-### 1. Attention - "어디를 볼까?"
+### 1. Scaled Dot-Product Attention
 
 ```python
-def attention(query, key, value):
-    # 1. query와 key를 비교해서 관련도 계산
-    scores = torch.matmul(query, key.transpose(-2, -1))
-    scores = scores / math.sqrt(d_k)  # 너무 크면 안정성 떨어짐
-    
-    # 2. 관련도를 확률로 변환
-    attention_weights = F.softmax(scores, dim=-1)
-    
-    # 3. value에 가중치 곱해서 결과 만들기
-    output = torch.matmul(attention_weights, value)
-    return output
+scores = torch.matmul(query, key.transpose(-2, -1)) / math.sqrt(d_k)
+attention_weights = F.softmax(scores, dim=-1)
+output = torch.matmul(attention_weights, value)
 ```
 
-### 2. Multi-Head Attention - "여러 관점에서 보기"
+- query 와 key 의 내적으로 관련도를 계산하고 `sqrt(d_k)` 로 스케일링합니다.
+- `softmax` 로 확률 가중치를 만든 뒤 value 에 곱합니다.
+- 구현에서는 `nn.MultiheadAttention` 을 사용합니다(`ResidualAttentionBlock.attention`).
 
 ```python
 class MultiHeadedAttention(nn.Module):
