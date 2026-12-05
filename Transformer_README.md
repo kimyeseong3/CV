@@ -45,33 +45,34 @@ output = torch.matmul(attention_weights, value)
 - `softmax` 로 확률 가중치를 만든 뒤 value 에 곱합니다.
 - 구현에서는 `nn.MultiheadAttention` 을 사용합니다(`ResidualAttentionBlock.attention`).
 
+### 2. Multi-Head Attention
+
+- `width` 를 `heads` 개로 나눠 여러 관점에서 attention 을 계산합니다.
+- 구현에서는 `heads` 가 `width` 를 나누어 떨어뜨려야 하며,
+  아니면 생성 시 `ConfigError` 를 던집니다.
+
+### 3. Feed Forward + QuickGELU
+
+`ResidualAttentionBlock.mlp` 는 `c_fc → gelu → c_proj` 구조입니다.
+
+- `c_fc`: `width` → `width * 4`
+- `QuickGELU`: CLIP 이 사용하는 sigmoid 근사 GELU, `x * sigmoid(1.702 * x)`
+- `c_proj`: `width * 4` → `width`
+
+`LayerNorm` 은 정규화를 fp32 로 수행한 뒤 입력 dtype 으로 되돌려 fp16/bf16 학습 안정성을 높입니다.
+
+### 4. Positional Embedding
+
+Transformer 는 순서 정보를 내장하지 않으므로 위치 임베딩을 더해줍니다.
+CLIP 의 `CLIP` 모델은 `positional_embedding` 파라미터(`context_length × width`)를
+토큰 임베딩에 더합니다. (`src/clip_pytorch/clip/model.py`)
+
+### 5. Pre-LN ResidualAttentionBlock
+
+`src/clip_pytorch/transformer/block.py` 의 한 블록은 pre-LN 구조입니다.
+
 ```python
-class MultiHeadedAttention(nn.Module):
-    def __init__(self, h, d_model):
-        self.h = h  # head 개수 (보통 8개)
-        self.d_k = d_model // h
-        self.linears = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(4)])
-    
-    def forward(self, query, key, value):
-        # 1. Q, K, V를 h개로 쪼갬
-        # 2. 각각 attention 계산
-        # 3. 결과를 다시 합침
-        ...
-```
-
-**왜 필요한가?**
-- 한 번의 attention으로는 한 가지 관점만 볼 수 있음
-- 8개의 head → 8가지 다른 관점에서 분석
-- 예: 주어-동사 관계, 명사-형용사 관계 등을 동시에 학습
-
-### 3. Feed Forward - "단순한 변환"
-
-```python
-class FeedForward(nn.Module):
-    def __init__(self, d_model, d_ff):
-        self.w_1 = nn.Linear(d_model, d_ff)
-        self.w_2 = nn.Linear(d_ff, d_model)
-    
+class ResidualAttentionBlock(nn.Module):
     def forward(self, x):
         # 확장했다가 다시 축소
         return self.w_2(F.relu(self.w_1(x)))
