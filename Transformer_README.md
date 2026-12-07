@@ -167,11 +167,23 @@ except InputError as exc:
 
 CLIP 은 번역용 Decoder 대신 text encoder 만 사용합니다.
 
-- **Encoder**: 입력 문장 이해 (Self-Attention × N)
-- **Decoder**: 번역 생성 (Masked Self-Attention + Cross-Attention × N)
-- **핵심**: Attention으로 문장 전체를 동시에 보면서 중요한 부분에 집중
+- **Encoder block**: Self-Attention + Feed Forward (`ResidualAttentionBlock`)
+- **CLIP text encoder**: causal mask 를 씌운 Encoder 를 쌓아
+  마지막 EOT 토큰 위치의 representation 을 문장 전체 표현으로 사용
+- Cross-Attention(Decoder)은 CLIP 에 포함되지 않습니다.
 
+## 테스트
+
+```bash
+# torch 가 설치된 환경에서 Transformer/CLIP 테스트 실행
+python -m unittest tests.test_models_torch -v
+# 또는
+pytest tests/test_models_torch.py -q
+```
 
 ## 참고
+
 - 논문: [Attention is All You Need](https://arxiv.org/abs/1706.03762)
-- 코드: [The Annotated Transformer](https://nlp.seas.harvard.edu/annotated-transformer/)
+- CLIP 논문: [Learning Transferable Visual Models From Natural Language Supervision](https://arxiv.org/abs/2103.00020)
+- 관련 문서: [`README.md`](README.md), [`ResNet_README.md`](ResNet_README.md),
+  [`docs/usage.md`](docs/usage.md)
