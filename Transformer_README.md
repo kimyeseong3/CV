@@ -89,34 +89,38 @@ CLIP 의 text encoder 는 각 토큰이 자기 자신과 이전 토큰만 볼 �
 `clip_pytorch.common.build_causal_mask(length)` 가 `(length, length)` 상삼각 `-inf` 마스크를 만듭니다.
 
 ```python
-class PositionalEncoding(nn.Module):
-    def __init__(self, d_model, max_len=5000):
-        pe = torch.zeros(max_len, d_model)
-        position = torch.arange(0, max_len).unsqueeze(1)
-        
-        # sin, cos 함수로 위치마다 다른 값 생성
-        div_term = torch.exp(torch.arange(0, d_model, 2) * 
-                            -(math.log(10000.0) / d_model))
-        pe[:, 0::2] = torch.sin(position * div_term)
-        pe[:, 1::2] = torch.cos(position * div_term)
-        self.register_buffer('pe', pe)
-    
-    def forward(self, x):
-        # 단어 embedding에 위치 정보를 더함
-        return x + self.pe[:, :x.size(1)]
+from clip_pytorch.common import build_causal_mask
+
+mask = build_causal_mask(4)
+# [[0, -inf, -inf, -inf],
+#  [0,    0, -inf, -inf],
+#  [0,    0,    0, -inf],
+#  [0,    0,    0,    0]]
 ```
 
-## Encoder와 Decoder의 차이
+- `length` 는 1 이상의 정수여야 합니다(`ConfigError`/`TypeError`).
+- `CLIP.build_attention_mask()` 도 내부적으로 이 함수를 호출합니다.
 
-### Encoder
+## Transformer 사용법
+
 ```python
-class EncoderLayer(nn.Module):
-    def forward(self, x, mask):
-        # 1. Self-Attention (자기 자신 내에서 attention)
-        x = x + self.self_attn(x, x, x, mask)
-        # 2. Feed Forward
-        x = x + self.feed_forward(x)
-        return x
+import torch
+from clip_pytorch import Transformer
+from clip_pytorch.common import build_causal_mask
+
+# 1) 일반 Transformer block 스택
+transformer = Transformer(width=512, layers=12, heads=8)
+x = torch.randn(77, 2, 512)       # (sequence, batch, width)
+print(transformer(x).shape)       # torch.Size([77, 2, 512])
+
+# 2) causal mask 를 직접 지정
+causal = Transformer(
+    width=512,
+    layers=12,
+    heads=8,
+    attn_mask=build_causal_mask(77),
+)
+print(causal(x).shape)            # torch.Size([77, 2, 512])
 ```
 
 입력 문장을 이해하는 부분.
