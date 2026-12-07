@@ -123,23 +123,21 @@ causal = Transformer(
 print(causal(x).shape)            # torch.Size([77, 2, 512])
 ```
 
-입력 문장을 이해하는 부분.
+하위 패키지에서 직접 import 할 수도 있습니다.
 
-### Decoder
 ```python
-class DecoderLayer(nn.Module):
-    def forward(self, x, encoder_output, src_mask, tgt_mask):
-        # 1. Masked Self-Attention (앞 단어들만 볼 수 있음)
-        x = x + self.self_attn(x, x, x, tgt_mask)
-        # 2. Cross-Attention (Encoder 정보 참고)
-        x = x + self.cross_attn(x, encoder_output, encoder_output, src_mask)
-        # 3. Feed Forward
-        x = x + self.feed_forward(x)
-        return x
+from clip_pytorch.transformer import (
+    LayerNorm,
+    QuickGELU,
+    ResidualAttentionBlock,
+    Transformer,
+)
+
+block = ResidualAttentionBlock(d_model=64, n_head=4)
+print(block(torch.randn(8, 2, 64)).shape)   # torch.Size([8, 2, 64])
 ```
 
-**핵심 차이**: Decoder는 미래를 볼 수 없다 (Masked Attention)
-- 번역할 때 다음 단어를 미리 보면 안 되니까!
+## 입력 검증과 에러 처리
 
 ## 간단한 예제
 
