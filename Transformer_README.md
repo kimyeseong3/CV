@@ -139,32 +139,33 @@ print(block(torch.randn(8, 2, 64)).shape)   # torch.Size([8, 2, 64])
 
 ## 입력 검증과 에러 처리
 
-## 간단한 예제
+| 상황 | 예외 |
+| --- | --- |
+| `width`/`layers`/`heads` 가 1 미만 | `ConfigError` (`ValueError`) |
+| `width` 가 `heads` 로 나누어 떨어지지 않음 | `ConfigError` (`ValueError`) |
+| `attn_mask` 가 2차원 정사각 텐서가 아님 | `TypeError` / `ValueError` |
+| 입력이 3차원 실수 텐서가 아님 | `TypeError` |
+| 입력 마지막 차원이 `width` 와 다름 | `InputError` (`ValueError`) |
 
 ```python
-# 모델 생성
-model = make_model(src_vocab=1000, tgt_vocab=1000, N=6)
+from clip_pytorch import Transformer
+from clip_pytorch.common import ConfigError, InputError
 
-# 학습
-for epoch in range(100):
-    # 입력: "I love you" → 출력: "Je t'aime"
-    src = encode_sentence("I love you")
-    tgt = encode_sentence("Je t'aime")
-    
-    output = model(src, tgt, src_mask, tgt_mask)
-    loss = criterion(output, tgt)
-    
-    loss.backward()
-    optimizer.step()
+try:
+    Transformer(width=64, layers=2, heads=3)    # 64 % 3 != 0
+except ConfigError as exc:
+    print(exc)
 
-# 추론
-src = encode_sentence("I love you")
-translation = model.translate(src)
-# → "Je t'aime"
+model = Transformer(width=64, layers=2, heads=4)
+try:
+    model(torch.randn(8, 2, 32))                # width 불일치
+except InputError as exc:
+    print(exc)
 ```
 
+## 원 논문의 Encoder/Decoder와 비교
 
-## 요약
+CLIP 은 번역용 Decoder 대신 text encoder 만 사용합니다.
 
 - **Encoder**: 입력 문장 이해 (Self-Attention × N)
 - **Decoder**: 번역 생성 (Masked Self-Attention + Cross-Attention × N)
