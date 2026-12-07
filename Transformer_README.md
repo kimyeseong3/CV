@@ -74,15 +74,19 @@ CLIP 의 `CLIP` 모델은 `positional_embedding` 파라미터(`context_length ×
 ```python
 class ResidualAttentionBlock(nn.Module):
     def forward(self, x):
-        # 확장했다가 다시 축소
-        return self.w_2(F.relu(self.w_1(x)))
+        x = x + self.attention(self.ln_1(x))
+        x = x + self.mlp(self.ln_2(x))
+        return x
 ```
 
-Attention으로 정보를 모았으면, 이제 그걸 처리하는 단계.
+- `x` shape 은 `(sequence, batch, width)` 3차원 실수 텐서입니다.
+- `attn_mask` 가 있으면 `attention` 호출 시 입력의 dtype/device 에 맞춰 전달합니다.
+- 마지막 차원이 `d_model(width)` 과 다르면 `InputError` 를 던집니다.
 
-### 4. Positional Encoding - "순서 정보"
+## Causal Attention Mask
 
-Transformer는 병렬 처리라서 순서를 모르기 때문에 각 단어의 위치 정보를 따로 넣어줘야 한다.
+CLIP 의 text encoder 는 각 토큰이 자기 자신과 이전 토큰만 볼 수 있어야 합니다.
+`clip_pytorch.common.build_causal_mask(length)` 가 `(length, length)` 상삼각 `-inf` 마스크를 만듭니다.
 
 ```python
 class PositionalEncoding(nn.Module):
