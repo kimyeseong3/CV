@@ -64,3 +64,13 @@ ignore = []
 
 [tool.coverage.run]
 source = ["src/clip_pytorch"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
