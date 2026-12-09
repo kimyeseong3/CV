@@ -171,6 +171,9 @@ def load_checkpoint_payload(
     CheckpointError
         payload/state_dict/metadata 구조가 잘못된 경우.
     """
+    # 경로 구문 오류(빈 경로/NUL/디렉터리/타입)는 torch 없이도 먼저 드러나게 하고,
+    # 파일 존재 여부는 torch import 이후에 확인한다.
+    source = ensure_checkpoint_path(path, name="checkpoint", must_exist=False)
     torch = _torch()
     source = ensure_checkpoint_path(path, name="checkpoint", must_exist=True)
     try:
