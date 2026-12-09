@@ -175,7 +175,7 @@ def load_checkpoint_payload(
     # 파일 존재 여부는 torch import 이후에 확인한다.
     source = ensure_checkpoint_path(path, name="checkpoint", must_exist=False)
     torch = _torch()
-    source = ensure_checkpoint_path(path, name="checkpoint", must_exist=True)
+    source = ensure_checkpoint_path(source, name="checkpoint", must_exist=True)
     try:
         payload = torch.load(source, map_location=map_location)
     except FileNotFoundError:
