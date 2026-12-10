@@ -512,6 +512,14 @@ class CheckpointIoValidationTests(unittest.TestCase):
             io.load_checkpoint(self._DummyModule(), "   ")
 
     def test_load_missing_file_raises(self) -> None:
+        missing = self.tmpdir / "missing.pt"
+        try:
+            import torch  # noqa: F401
+        except ImportError:
+            # torch 가 없으면 파일 존재 여부보다 ImportError 가 먼저 드러난다.
+            with self.assertRaises(ImportError):
+                io.load_checkpoint(self._DummyModule(), missing)
+            return
         with self.assertRaises(FileNotFoundError):
             io.load_checkpoint(self._DummyModule(), self.tmpdir / "missing.pt")
 
