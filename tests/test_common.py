@@ -521,7 +521,7 @@ class CheckpointIoValidationTests(unittest.TestCase):
                 io.load_checkpoint(self._DummyModule(), missing)
             return
         with self.assertRaises(FileNotFoundError):
-            io.load_checkpoint(self._DummyModule(), self.tmpdir / "missing.pt")
+            io.load_checkpoint(self._DummyModule(), missing)
 
     def test_save_requires_module_or_mapping(self) -> None:
         for value in (123, None, [("a", 1)], "state"):
