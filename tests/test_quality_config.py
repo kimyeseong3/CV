@@ -89,3 +89,27 @@ class QualityCommandDocumentationTests(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertIn(command, content)
+
+    def test_readme_references_quality_test_module_and_changelog(self) -> None:
+        content = _read("README.md")
+        self.assertIn("test_quality_config.py", content)
+        self.assertIn("CHANGELOG.md", content)
+
+    def test_usage_doc_documents_same_quality_commands(self) -> None:
+        content = _read("docs/usage.md")
+        for command in (
+            "python -m compileall",
+            "python -m coverage run",
+            "python -m ruff check",
+            "python -m ruff format --check",
+            "test_quality_config.py",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, content)
+
+
+class ToolConfigurationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.raw = _read("pyproject.toml")
+        cls.data = tomllib.loads(cls.raw) if tomllib is not None else None
