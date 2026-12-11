@@ -236,6 +236,11 @@ class CheckpointMaintenanceTests(unittest.TestCase):
 
     def test_load_checkpoint_missing_file_raises_file_not_found(self) -> None:
         missing = self.tmpdir / "missing.pt"
+        if not HAS_TORCH:
+            # torch 가 없으면 경로 구문 검증 뒤 torch 의존 로딩 시점에 ImportError 가 난다.
+            with self.assertRaises(ImportError):
+                io.load_checkpoint(self._DummyModule(), missing)
+            return
         with self.assertRaises(FileNotFoundError) as ctx:
             io.load_checkpoint(self._DummyModule(), missing)
         self.assertIn("missing.pt", str(ctx.exception))
