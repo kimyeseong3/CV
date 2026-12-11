@@ -113,3 +113,32 @@ class ToolConfigurationTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.raw = _read("pyproject.toml")
         cls.data = tomllib.loads(cls.raw) if tomllib is not None else None
+
+    def test_dev_extras_include_quality_tools(self) -> None:
+        if self.data is None:
+            self.skipTest("tomllib 이 없어 pyproject 구조 검증을 건너뜁니다.")
+        dev = self.data["project"]["optional-dependencies"]["dev"]
+        joined = "\n".join(dev)
+        for package in ("pytest", "coverage", "ruff"):
+            with self.subTest(package=package):
+                self.assertIn(package, joined)
+
+    def test_ruff_configuration_present(self) -> None:
+        self.assertIn("[tool.ruff]", self.raw)
+        self.assertIn("[tool.ruff.lint]", self.raw)
+        self.assertRegex(self.raw, r"line-length\s*=\s*\d+")
+        self.assertRegex(self.raw, r'target-version\s*=\s*"py3\d+"')
+
+    def test_coverage_configuration_present(self) -> None:
+        self.assertIn("[tool.coverage.run]", self.raw)
+        self.assertIn("[tool.coverage.report]", self.raw)
+        self.assertRegex(self.raw, r'source\s*=\s*\[\s*"src/clip_pytorch"\s*\]')
+
+    def test_pytest_configuration_targets_tests_and_src(self) -> None:
+        self.assertIn("[tool.pytest.ini_options]", self.raw)
+        self.assertRegex(self.raw, r'testpaths\s*=\s*\["tests"\]')
+        self.assertRegex(self.raw, r'pythonpath\s*=\s*\["src"\]')
+
+
+if __name__ == "__main__":
+    unittest.main()
