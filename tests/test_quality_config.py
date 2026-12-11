@@ -26,3 +26,33 @@ def _read(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
 
 
+class ChangelogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.content = _read("CHANGELOG.md")
+
+    def test_follows_keep_a_changelog_conventions(self) -> None:
+        self.assertIn("Keep a Changelog", self.content)
+        self.assertIn("Semantic Versioning", self.content)
+        for heading in ("### Added", "### Changed", "### Fixed"):
+            with self.subTest(heading=heading):
+                self.assertIn(heading, self.content)
+
+    def test_has_dated_unreleased_section(self) -> None:
+        self.assertRegex(
+            self.content, r"^## \[Unreleased\] - \d{4}-\d{2}-\d{2}$", flags=re.MULTILINE
+        )
+
+    def test_records_refactor_validation_tests_and_docs(self) -> None:
+        required = (
+            "clip_pytorch/common/",
+            "ensure_positive_int",
+            "tests/test_common.py",
+            "tests/test_quality_config.py",
+            "README.md",
+            "docs/usage.md",
+        )
+        for needle in required:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, self.content)
+
