@@ -56,3 +56,36 @@ class ChangelogTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, self.content)
 
+    def test_release_sections_are_ordered_and_match_package_version(self) -> None:
+        versions = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", self.content, flags=re.MULTILINE)
+        self.assertGreaterEqual(len(versions), 2)
+        parsed = [tuple(int(part) for part in version.split(".")) for version in versions]
+        self.assertEqual(parsed, sorted(parsed, reverse=True))
+        if tomllib is not None:
+            pyproject: Any = tomllib.loads(_read("pyproject.toml"))
+            self.assertEqual(versions[0], pyproject["project"]["version"])
+
+
+class QualityCommandDocumentationTests(unittest.TestCase):
+    def test_readme_documents_test_commands(self) -> None:
+        content = _read("README.md")
+        for command in (
+            "python -m unittest discover -s tests",
+            "python -m unittest discover -s tests/unit",
+            "pytest",
+            "pytest tests/unit",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, content)
+
+    def test_readme_documents_quality_commands(self) -> None:
+        content = _read("README.md")
+        for command in (
+            "python -m compileall",
+            "python -m coverage run",
+            "python -m coverage report",
+            "python -m ruff check",
+            "python -m ruff format --check",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, content)
