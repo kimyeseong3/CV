@@ -10,7 +10,7 @@
 ### Added
 
 - `docs/usage.md`: CLI 서브커맨드(`info`/`smoke`/`train`), `RunConfig` 필드, 시드/device 설정,
-  checkpoint 형식과 저장/불러오기, 입력 검증 규약, 트러블슈팅, 테스트 실행 방법 상세 안내
+  checkpoint 형식과 저장/불러오기, 입력 검증 규약, 트러블슈팅, 테스트/품질 검사 실행 방법 상세 안내
 - `tests/test_packaging.py` `DocumentationTests`: README/컴포넌트 문서 존재, 필수 섹션,
   새 모듈 경로 참조, 레거시 경로 잔존 여부, 상대 마크다운 링크 유효성 검증
 
