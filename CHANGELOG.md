@@ -13,6 +13,8 @@
   checkpoint 형식과 저장/불러오기, 입력 검증 규약, 트러블슈팅, 테스트/품질 검사 실행 방법 상세 안내
 - `tests/test_packaging.py` `DocumentationTests`: README/컴포넌트 문서 존재, 필수 섹션,
   새 모듈 경로 참조, 레거시 경로 잔존 여부, 상대 마크다운 링크 유효성 검증
+- `tests/test_quality_config.py`: `CHANGELOG.md` 형식/날짜/핵심 변경 기록, README·`docs/usage.md`
+  품질 명령 문서화, `pyproject.toml` 의 pytest/coverage/ruff 설정 정합성 검증 (torch 불필요)
 
 ### Changed
 
