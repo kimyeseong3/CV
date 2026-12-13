@@ -20,7 +20,15 @@
 
 - `README.md` 전면 개편: 최신 저장소 구조(`cli.py`, `common/*`, `scripts/`, `docs/`, `tests/unit/`),
   설치/빠른 시작, CLI 사용법, Notebook/데모 실행, ResNet/CLIP/Transformer 예제,
-  공통 유틸리티, 에러 처리 표, 테스트 명령, 문서 링크 정리
+  공통 유틸리티, 에러 처리 표, 문서 링크 정리
+- `README.md` 테스트 섹션에 `unittest`/`pytest` 실행, `compileall` 문법 검사,
+  `coverage run`/`coverage report`, `ruff check`/`ruff format --check` 품질 검증 명령과
+  `test_quality_config.py` 안내 추가
+- `docs/usage.md` 테스트 실행 섹션에 동일한 문법/커버리지/린트/포맷 명령과
+  `tests/test_quality_config.py` 항목 추가
+- `pyproject.toml`: `dev` extras 에 `coverage>=7.0`, `ruff>=0.4` 추가,
+  `[tool.ruff]` / `[tool.ruff.lint]`(line-length, target-version, 규칙 선택) 및
+  `[tool.coverage.run]`(branch) / `[tool.coverage.report]`(show_missing, exclude_lines) 설정 추가
 - `ResNet_README.md`: 실제 구현 위치(`clip_pytorch/resnet/blocks.py`, `model.py`, `factory.py`)와
   `BasicBlock`/`Bottleneck`/`build_downsample`/`ResNet._make_layer` 코드, 팩토리 예제,
   입력 검증/에러 처리, 테스트 명령으로 갱신
