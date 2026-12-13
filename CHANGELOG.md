@@ -40,6 +40,11 @@
 
 - `clip_pytorch.common.io.load_checkpoint` 가 torch 미설치 환경에서도 경로 존재 여부를 먼저 확인해
   `FileNotFoundError` 를 던지던 문제 수정 (이제 torch 의존 payload 로딩 시점에 `ImportError` 가 먼저 드러남)
+- `clip_pytorch.common.checkpoint.load_checkpoint_payload` 가 torch import 전에 경로 구문
+  (빈 경로/NUL/디렉터리/타입)을 먼저 검증하도록 정리해, torch 미설치 환경에서도
+  경로 구문 오류는 `CheckpointError`/`TypeError` 로 즉시 드러나고 파일 부재는 `ImportError` 이후로 미뤄짐
+- `tests/test_common.py`, `tests/unit/test_io.py` 의 checkpoint 경로 테스트가 torch 설치 여부에 따라
+  `FileNotFoundError` 또는 `ImportError` 를 기대하도록 정합성 수정
 
 ## [0.2.0] - 2026-06-04
 
