@@ -260,6 +260,7 @@ python -m unittest discover -s tests -v
 # torch 불필요 테스트만
 python -m unittest discover -s tests/unit -v
 python -m unittest discover -s tests -p "test_packaging.py" -v
+python -m unittest discover -s tests -p "test_quality_config.py" -v
 
 # pytest 사용 시
 pytest -q
