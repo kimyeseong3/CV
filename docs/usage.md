@@ -265,6 +265,14 @@ python -m unittest discover -s tests -p "test_quality_config.py" -v
 # pytest 사용 시
 pytest -q
 pytest tests/unit -q
+
+# 문법 검사 (외부 도구 불필요)
+python -m compileall -q src scripts notebooks tests
+
+# 커버리지 / 린트 / 포맷 확인 (dev extras 설치 시, 설정은 pyproject.toml)
+python -m coverage run -m unittest discover -s tests && python -m coverage report -m
+python -m ruff check .
+python -m ruff format --check .
 ```
 
 | 테스트 파일 | 내용 | torch 필요 |
