@@ -279,6 +279,7 @@ python -m ruff format --check .
 | --- | --- | --- |
 | `tests/test_packaging.py` | 패키지 구조, 공개 API, 버전, 노트북/문서 정합성 | 아니오 |
 | `tests/test_common.py` | 검증/설정/시드/checkpoint/IO/텐서 검증 단위 테스트 | 아니오 |
+| `tests/test_quality_config.py` | CHANGELOG 형식, README 품질 명령, pyproject 도구 설정 | 아니오 |
 | `tests/unit/test_validation.py` | 검증 헬퍼 경계값 | 아니오 |
 | `tests/unit/test_io.py` | checkpoint 경로/저장/불러오기/결과 요약 | 일부만 |
 | `tests/test_checks_torch.py` | 텐서 검증/checkpoint IO 실동작 | 예 |
