@@ -363,6 +363,27 @@ python -m unittest discover -s tests -p "test_packaging.py" -v
 # pytest 가 설치되어 있으면 (pyproject.toml 에 pythonpath=src 설정됨)
 pytest
 pytest tests/unit -q
+
+# 문법 검사 (torch / 외부 도구 불필요)
+python -m compileall -q src scripts notebooks tests
+
+# 커버리지 측정 (dev extras 설치 시)
+python -m coverage run -m unittest discover -s tests
+python -m coverage report -m
+
+# 린트 / 포맷 확인 (dev extras 설치 시, 설정은 pyproject.toml)
+python -m ruff check .
+python -m ruff format --check .
+```
+
+한 번에 품질 검사까지 돌리려면:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m compileall -q src scripts notebooks tests \
+  && python -m unittest discover -s tests \
+  && python -m ruff check . \
+  && python -m ruff format --check .
 ```
 
 - torch 없이 실행되는 테스트: `test_packaging.py`, `test_common.py`, `tests/unit/*`
