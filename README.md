@@ -386,7 +386,7 @@ python -m compileall -q src scripts notebooks tests \
   && python -m ruff format --check .
 ```
 
-- torch 없이 실행되는 테스트: `test_packaging.py`, `test_common.py`, `tests/unit/*`
+- torch 없이 실행되는 테스트: `test_packaging.py`, `test_common.py`, `test_quality_config.py`, `tests/unit/*`
 - torch 가 필요해 자동 skip 되는 테스트: `test_checks_torch.py`, `test_models_torch.py`
 - `test_packaging.py` 는 패키지 구조, 공개 API, 버전 일관성, 노트북/문서 정합성도 함께 검증합니다.
 
