@@ -388,7 +388,9 @@ python -m compileall -q src scripts notebooks tests \
 
 - torch 없이 실행되는 테스트: `test_packaging.py`, `test_common.py`, `test_quality_config.py`, `tests/unit/*`
 - torch 가 필요해 자동 skip 되는 테스트: `test_checks_torch.py`, `test_models_torch.py`
-- `test_packaging.py` 는 패키지 구조, 공개 API, 버전 일관성, 노트북/문서 정합성도 함께 검증합니다.
+- `test_packaging.py` 는 패키지 구조, 공개 API, 버전/노트북/문서 정합성을 검증합니다.
+- `test_quality_config.py` 는 `CHANGELOG.md` 형식, README 품질 명령, `pyproject.toml` 도구 설정을 검증합니다.
+- 커버리지/린트/포맷 도구 설정은 모두 `pyproject.toml` 의 `[tool.coverage.*]` / `[tool.ruff]` 에 모여 있습니다.
 
 ## 문서
 
